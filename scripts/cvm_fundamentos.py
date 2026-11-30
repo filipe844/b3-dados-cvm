@@ -373,6 +373,34 @@ def main() -> int:
     a_fin, usou_a = completar(a_dre, a_dva, ["V"])
     q_fin, usou_q = completar(q_dre, q_dva, ["atual", "anterior"])
     l12 = doze_meses(a_fin.drop(columns="_dva", errors="ignore"), q_fin.drop(columns="_dva", errors="ignore"), ano_dfp).rename(columns={"v12": "lucro_12m", "dt": "dt_balanco", "ano": "lucro_ano_fechado", "atual": "lucro_acum_ano", "anterior": "lucro_acum_ano_ant", "metodo": "metodo_lucro"})
+    # histórico em outro CNPJ da mesma empresa (reorganização): mesmo nome, ano anterior
+    l12["historico_outro_cnpj"] = False
+    falta = l12["metodo_lucro"].astype(str).str.startswith("anualizado") | l12["lucro_ano_fechado"].isna() | (l12["lucro_ano_fechado"] == 0)
+    if falta.any() and not lucro_itr.empty:
+        norm = lambda x: "".join(ch for ch in str(x).upper() if ch.isalnum())
+        nomes = pd.concat([lucro_dfp[["CNPJ_CIA", "DENOM_CIA"]], lucro_itr[["CNPJ_CIA", "DENOM_CIA"]]]).drop_duplicates("CNPJ_CIA")
+        nome_de = dict(zip(nomes["CNPJ_CIA"], nomes["DENOM_CIA"].map(norm)))
+        itr_ant = abrir_zip(f"{BASE}/DOC/ITR/DADOS/itr_cia_aberta_{ano_itr - 1}.zip")
+        q_ant = acumulado_ano(lucro_controladora(carregar(itr_ant, "_DRE_con_", "_DRE_ind_"))) if itr_ant else pd.DataFrame(columns=["CNPJ_CIA", "DT_REFER", "atual"])
+        ano_por_nome, ant_por_nome = {}, {}
+        for r in a_dre.itertuples():
+            if pd.notna(r.V) and r.V != 0:
+                ano_por_nome.setdefault(nome_de.get(r.CNPJ_CIA), (r.CNPJ_CIA, r.V))
+        for r in q_ant.itertuples():
+            if pd.notna(r.atual) and r.atual != 0:
+                ant_por_nome.setdefault(nome_de.get(r.CNPJ_CIA), (r.CNPJ_CIA, r.DT_REFER, r.atual))
+        for i in l12[falta].index:
+            cnpj = l12.at[i, "CNPJ_CIA"]; nm = nome_de.get(cnpj)
+            atual = l12.at[i, "lucro_acum_ano"]; dt = str(l12.at[i, "dt_balanco"])
+            if nm is None or pd.isna(atual):
+                continue
+            a = ano_por_nome.get(nm); b = ant_por_nome.get(nm)
+            if a and b and a[0] != cnpj and str(b[1])[5:10] == dt[5:10]:
+                l12.at[i, "lucro_ano_fechado"] = a[1]
+                l12.at[i, "lucro_acum_ano_ant"] = b[2]
+                l12.at[i, "lucro_12m"] = a[1] + atual - b[2]
+                l12.at[i, "metodo_lucro"] = "12 meses"
+                l12.at[i, "historico_outro_cnpj"] = True
     usou = pd.concat([usou_a, usou_q]).groupby(level=0).any() if len(usou_a) or len(usou_q) else pd.Series(dtype=bool)
     l12["lucro_pela_dva"] = l12["CNPJ_CIA"].map(usou).fillna(False)
     comp = a_dre.merge(a_dva, on="CNPJ_CIA", suffixes=("", "_dva")) if ("CNPJ_CIA" in a_dva.columns and not a_dva.empty) else pd.DataFrame(columns=["CNPJ_CIA", "V", "V_dva"])
@@ -502,6 +530,8 @@ def main() -> int:
     # ------------------------------------------------------------ conferências
     def flags(r):
         f = []
+        if r.get("historico_outro_cnpj"):
+            f.append("histórico de lucro lido do CNPJ anterior da mesma empresa (reorganização)")
         if r.get("lucro_pela_dva"):
             f.append("lucro tirado da DVA porque a DRE veio zerada na CVM")
         if r.get("lucro_dre_dva_diverge"):
