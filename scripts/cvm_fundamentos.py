@@ -89,6 +89,7 @@ def lucro_controladora(dre: pd.DataFrame) -> pd.DataFrame:
     periodo = periodo.assign(prio=1)
     junto = pd.concat([contr, periodo])
     junto["V"] = valor(junto)
+    junto = junto[~((junto["prio"] == 0) & (junto["V"].fillna(0) == 0))]
     junto = junto.sort_values("prio").drop_duplicates(["CNPJ_CIA", "DT_REFER", "DT_INI_EXERC", "DT_FIM_EXERC", "ORDEM_EXERC"])
     return junto
 
@@ -164,7 +165,7 @@ def doze_meses(dfp_ano: pd.DataFrame, itr_acum: pd.DataFrame, ano_dfp: int) -> p
     m.loc[tem_itr, "v12"] = m["ano"] + m["atual"] - m["anterior"]
     m["dt"] = m["dt_dfp"]
     m.loc[tem_itr, "dt"] = m["DT_REFER"]
-    return m[["CNPJ_CIA", "v12", "dt"]]
+    return m[["CNPJ_CIA", "v12", "dt", "ano", "atual", "anterior"]]
 
 
 # ---------------------------------------------------------------- principal
@@ -213,7 +214,7 @@ def main() -> int:
     # lucro
     lucro_dfp = lucro_controladora(carregar(dfp, "_DRE_con_", "_DRE_ind_"))
     lucro_itr = lucro_controladora(carregar(itr, "_DRE_con_", "_DRE_ind_")) if itr else pd.DataFrame()
-    l12 = doze_meses(anual(lucro_dfp), acumulado_ano(lucro_itr), ano_dfp).rename(columns={"v12": "lucro_12m", "dt": "dt_balanco"})
+    l12 = doze_meses(anual(lucro_dfp), acumulado_ano(lucro_itr), ano_dfp).rename(columns={"v12": "lucro_12m", "dt": "dt_balanco", "ano": "lucro_ano_fechado", "atual": "lucro_acum_ano", "anterior": "lucro_acum_ano_ant"})
 
     # dividendos (DFC método direto ou indireto)
     def dfc(z):
@@ -228,6 +229,10 @@ def main() -> int:
     dv_dfp = dividendos_pagos(dfc(dfp))
     dv_itr = dividendos_pagos(dfc(itr))
     d12 = doze_meses(anual(dv_dfp), acumulado_ano(dv_itr), ano_dfp).rename(columns={"v12": "div_12m"})[["CNPJ_CIA", "div_12m"]]
+    # registro das linhas usadas, para auditoria
+    aud = lucro_itr[lucro_itr["CNPJ_CIA"].isin(set(vm["CNPJ_CIA"]))] if not lucro_itr.empty else lucro_itr
+    if not aud.empty:
+        aud[["CNPJ_CIA", "DT_REFER", "ORDEM_EXERC", "DT_INI_EXERC", "DT_FIM_EXERC", "CD_CONTA", "DS_CONTA", "V"]].to_csv(OUT / "auditoria_lucro_itr.csv", index=False)
 
     # patrimônio (o mais recente entre ITR e DFP)
     pls = [pl_controladora(carregar(z, "_BPP_con_", "_BPP_ind_")) for z in (itr, dfp) if z]
@@ -244,6 +249,10 @@ def main() -> int:
             .merge(pl, on="CNPJ_CIA", how="left")
             .merge(acoes, on="CNPJ_CIA", how="left"))
 
+    escala_mil = (base["acoes"] > 0) & ((base["pl"] / base["acoes"]).abs() > 1000)
+    base.loc[escala_mil, "acoes"] = base.loc[escala_mil, "acoes"] * 1000
+    base["acoes_em_mil_na_cvm"] = escala_mil
+    base = base.drop_duplicates("ticker")
     base["lpa"] = base["lucro_12m"] / base["acoes"]
     base["vpa"] = base["pl"] / base["acoes"]
     base["dpa_12m"] = base["div_12m"] / base["acoes"]
@@ -282,9 +291,9 @@ def main() -> int:
         base = base.drop(columns=["lpa_ant"])
 
     cols = ["ticker", "CD_CVM", "CNPJ_CIA", "DENOM_COMERC", "DENOM_SOCIAL", "SETOR_ATIV", "segmento", "dt_balanco",
-            "lucro_12m", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "roe", "conferir"]
+            "lucro_12m", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "roe", "conferir"]
     base = base[cols].sort_values("ticker")
-    for c in ("lucro_12m", "pl", "pl_total", "acoes"):
+    for c in ("lucro_12m", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
         base[c] = base[c].round(0)
     for c in ("lpa", "vpa", "dpa_12m", "roe"):
         base[c] = base[c].round(4)
