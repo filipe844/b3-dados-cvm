@@ -179,6 +179,65 @@ def doze_meses(dfp_ano: pd.DataFrame, itr_acum: pd.DataFrame, ano_dfp: int) -> p
     return m[["CNPJ_CIA", "v12", "dt", "ano", "atual", "anterior", "metodo"]]
 
 
+
+# ---------------------------------------------------------------- classificação
+CVM_SETOR = [
+    ("energia el", "energia"), ("constru", "constr"), ("metalurgia", "mineracao"), ("extra", "mineracao"),
+    ("com\u00e9rcio", "varejo"), ("bancos", "banco"), ("intermedia", "banco"), ("cr\u00e9dito imob", "banco"),
+    ("securitiza", "banco"), ("arrendamento", "banco"), ("seguradoras", "seguro"),
+    ("m\u00e1q", "industria"), ("t\u00eaxtil", "industria"), ("petroqu", "industria"), ("qu\u00edmica", "industria"),
+    ("embalagens", "industria"), ("gr\u00e1ficas", "industria"), ("sem setor", "holding"),
+    ("transporte", "logistica"), ("telecom", "telecom"), ("alimentos", "agro"), ("agricultura", "agro"),
+    ("pesca", "agro"), ("hospedagem", "holding"), ("educa", "educ"), ("saneamento", "saneam"),
+    ("papel", "papel"), ("reflorest", "papel"), ("brinquedos", "varejo"), ("farmac", "farma"),
+    ("comunica\u00e7\u00e3o e inform", "digital"), ("servi\u00e7os m\u00e9dicos", "saude"), ("petr\u00f3leo", "petroleo"),
+    ("bebidas", "bebida"), ("servi\u00e7os em geral", "servico"),
+]
+
+
+def classificar(base: pd.DataFrame) -> pd.DataFrame:
+    pasta = Path(__file__).resolve().parent
+    cls = pd.read_csv(pasta / "classificacao.csv", dtype=str).fillna("")
+    sets = pd.read_csv(pasta / "setores.csv", dtype=str).fillna("").set_index("setor")
+    por_ticker = {r.chave: r for r in cls[cls.tipo == "ticker"].itertuples()}
+    por_prefixo = {r.chave: r for r in cls[cls.tipo == "prefixo"].itertuples()}
+    for r in cls[cls.tipo == "ticker"].itertuples():
+        if r.setor:
+            por_prefixo.setdefault(r.chave[:4], r)
+    out = []
+    for t, sat in zip(base["ticker"], base["SETOR_ATIV"].fillna("")):
+        rt, rp = por_ticker.get(t), por_prefixo.get(t[:4])
+        setor = (rt.setor if rt is not None and rt.setor else "") or (rp.setor if rp is not None else "")
+        gov = (rt.gov if rt is not None else "") or (rp.gov if rp is not None else "") or "0"
+        origem = "manual" if setor else ""
+        if not setor:
+            low = sat.lower()
+            setor = next((k for chave, k in CVM_SETOR if chave in low), "holding")
+            origem = "setor da CVM"
+        nome, rec, corte = sets.loc[setor, ["nome", "recorrencia", "corte"]]
+        out.append((setor, nome, float(rec), corte, float(gov), origem))
+    c = pd.DataFrame(out, columns=["setor_chave", "setor", "recorrencia", "corte_setor", "gov", "setor_origem"], index=base.index)
+    return pd.concat([base, c], axis=1)
+
+
+def conta_exata(df: pd.DataFrame, codigos) -> pd.DataFrame:
+    if df.empty:
+        return df
+    d = df[df["CD_CONTA"].isin(codigos)].copy()
+    d["V"] = valor(d)
+    return d.groupby(["CNPJ_CIA", "DT_REFER", "DT_INI_EXERC", "DT_FIM_EXERC", "ORDEM_EXERC"], as_index=False, dropna=False)["V"].sum()
+
+
+def saldo_recente(df: pd.DataFrame, codigos) -> pd.Series:
+    """Soma das contas do balanço mais recente (ordem ÚLTIMO) por empresa."""
+    if df.empty:
+        return pd.Series(dtype=float)
+    d = df[df["CD_CONTA"].isin(codigos) & df["ORDEM_EXERC"].str.upper().str.contains("LTIMO") & ~df["ORDEM_EXERC"].str.upper().str.contains("PEN")].copy()
+    d["V"] = valor(d)
+    d = d[d["DT_REFER"] == d.groupby("CNPJ_CIA")["DT_REFER"].transform("max")]
+    return d.groupby("CNPJ_CIA")["V"].sum()
+
+
 # ---------------------------------------------------------------- principal
 def main() -> int:
     hoje = date.today()
@@ -251,6 +310,30 @@ def main() -> int:
     pls = [pl_controladora(carregar(z, "_BPP_con_", "_BPP_ind_")) for z in (itr, dfp) if z]
     pl = pd.concat(pls).sort_values("DT_REFER").groupby("CNPJ_CIA", as_index=False).last()[["CNPJ_CIA", "pl", "pl_total"]]
 
+    # receita de 12 meses (conta 3.01) e crescimento em 5 anos
+    rec_dfp = conta_exata(carregar(dfp, "_DRE_con_", "_DRE_ind_"), ["3.01"])
+    rec_itr = conta_exata(carregar(itr, "_DRE_con_", "_DRE_ind_"), ["3.01"]) if itr else pd.DataFrame()
+    r12 = doze_meses(anual(rec_dfp), acumulado_ano(rec_itr), ano_dfp).rename(columns={"v12": "receita_12m"})[["CNPJ_CIA", "receita_12m"]]
+    rec_ano = anual(rec_dfp).set_index("CNPJ_CIA")["V"]
+    dfp5 = abrir_zip(f"{BASE}/DOC/DFP/DADOS/dfp_cia_aberta_{ano_dfp - 5}.zip")
+    cresc = pd.Series(dtype=float)
+    if dfp5:
+        rec5 = anual(conta_exata(carregar(dfp5, "_DRE_con_", "_DRE_ind_"), ["3.01"])).set_index("CNPJ_CIA")["V"]
+        j = pd.concat([rec_ano.rename("a"), rec5.rename("b")], axis=1).dropna()
+        j = j[(j["a"] > 0) & (j["b"] > 0)]
+        cresc = 100 * ((j["a"] / j["b"]) ** (1 / 5) - 1)
+    cr = cresc.rename("cresc_receita_5a").reset_index().rename(columns={"index": "CNPJ_CIA"})
+
+    # dívida líquida = empréstimos (2.01.04 + 2.02.01) − caixa e aplicações (1.01.01 + 1.01.02)
+    def balanco(trecho_con, trecho_ind):
+        partes = [carregar(z, trecho_con, trecho_ind) for z in (itr, dfp) if z]
+        partes = [p for p in partes if not p.empty]
+        return pd.concat(partes) if partes else pd.DataFrame()
+    bpp_all, bpa_all = balanco("_BPP_con_", "_BPP_ind_"), balanco("_BPA_con_", "_BPA_ind_")
+    divida = saldo_recente(bpp_all, ["2.01.04", "2.02.01"])
+    caixa = saldo_recente(bpa_all, ["1.01.01", "1.01.02"])
+    dl = (divida.reindex(divida.index.union(caixa.index)).fillna(0) - caixa.reindex(divida.index.union(caixa.index)).fillna(0)).rename("divida_liquida").reset_index().rename(columns={"index": "CNPJ_CIA"})
+
     # ações
     caps = [tabela(z, "composicao_capital") for z in (itr, dfp) if z]
     acoes = acoes_em_circulacao(pd.concat([c for c in caps if not c.empty]))[["CNPJ_CIA", "acoes"]]
@@ -260,7 +343,14 @@ def main() -> int:
             .merge(l12, on="CNPJ_CIA", how="left")
             .merge(d12, on="CNPJ_CIA", how="left")
             .merge(pl, on="CNPJ_CIA", how="left")
-            .merge(acoes, on="CNPJ_CIA", how="left"))
+            .merge(acoes, on="CNPJ_CIA", how="left")
+            .merge(r12, on="CNPJ_CIA", how="left")
+            .merge(cr, on="CNPJ_CIA", how="left")
+            .merge(dl, on="CNPJ_CIA", how="left"))
+    base = classificar(base)
+    financeiro = base["setor_chave"].isin(["banco", "seguro", "bolsa"])
+    base.loc[financeiro, "divida_liquida"] = 0.0
+    base["div_liq_pl"] = base["divida_liquida"] / base["pl"]
 
     escala_mil = (base["acoes"] > 0) & ((base["pl"] / base["acoes"]).abs() > 1000)
     base.loc[escala_mil, "acoes"] = base.loc[escala_mil, "acoes"] * 1000
@@ -284,6 +374,8 @@ def main() -> int:
             f.append("sem patrimônio")
         elif r["pl"] <= 0:
             f.append("patrimônio negativo")
+        if r.get("setor_origem") == "setor da CVM":
+            f.append("setor classificado pelo cadastro da CVM (revisar)")
         if pd.notna(r["roe"]) and abs(r["roe"]) > 80:
             f.append("ROE fora do comum (conferir)")
         if pd.notna(r["dt_balanco"]):
@@ -306,11 +398,14 @@ def main() -> int:
         base = base.drop(columns=["lpa_ant"])
 
     cols = ["ticker", "CD_CVM", "CNPJ_CIA", "DENOM_COMERC", "DENOM_SOCIAL", "SETOR_ATIV", "segmento", "dt_balanco",
-            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "roe", "conferir"]
+            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "roe", "receita_12m", "cresc_receita_5a",
+            "divida_liquida", "div_liq_pl", "setor_chave", "setor", "recorrencia", "corte_setor", "gov", "setor_origem", "conferir"]
     base = base[cols].sort_values("ticker")
     for c in ("lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
         base[c] = base[c].round(0)
-    for c in ("lpa", "vpa", "dpa_12m", "roe"):
+    for c in ("receita_12m", "divida_liquida"):
+        base[c] = base[c].round(0)
+    for c in ("lpa", "vpa", "dpa_12m", "roe", "cresc_receita_5a", "div_liq_pl"):
         base[c] = base[c].round(4)
     base.to_csv(OUT / "fundamentos.csv", index=False)
     base[base["conferir"] != ""].to_csv(OUT / "conferir.csv", index=False)

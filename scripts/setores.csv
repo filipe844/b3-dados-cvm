@@ -1,0 +1,30 @@
+setor,nome,recorrencia,corte
+telecom,Telecom,1.0,
+seguro,Seguros,1.0,
+bolsa,Bolsa/infra financeira,1.0,
+software,Software,1.0,
+digital,Serviços digitais recorrentes,0.9,
+saneam,Saneamento,1.0,
+banco,Bancos,0.7,
+shopping,Shoppings,0.8,
+servico,Serviços B2B,0.8,
+academia,Academias (assinatura),0.9,
+saude,Saúde,0.6,
+concessao,Concessões,0.8,
+hardware,Hardware/eletrônicos,0.4,
+logistica,Logística,0.4,
+bebida,Bebidas,0.6,
+aero,Aeroespacial,0.3,
+farma,Farmacêutica,0.5,
+energia,Energia elétrica,0.8,energia: dívida e tarifa ANEEL
+constr,Construção/incorporação,0.1,construção civil
+imob,Imobiliário/renda,0.5,imobiliário
+educ,Educação,0.6,educação
+varejo,Varejo,0.2,varejo sem recorrência
+locacao,Locação,0.6,locação sem valor agregado
+industria,Indústria,0.2,indústria pesada
+mineracao,Mineração/siderurgia,0.1,commodity pesada
+petroleo,Petróleo/combustíveis,0.2,commodity
+agro,Agro/alimentos,0.2,commodity
+papel,Papel e celulose,0.2,commodity
+holding,Holding,0.5,
