@@ -220,6 +220,37 @@ def classificar(base: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([base, c], axis=1)
 
 
+def arrendamentos(bpp: pd.DataFrame) -> pd.Series:
+    """Passivo de arrendamento (IFRS 16) no balanço mais recente, sem contar a mesma conta duas vezes."""
+    if bpp.empty:
+        return pd.Series(dtype=float)
+    d = bpp[bpp["ORDEM_EXERC"].str.upper().str.contains("LTIMO") & ~bpp["ORDEM_EXERC"].str.upper().str.contains("PEN")]
+    d = d[d["CD_CONTA"].str.match(r"^2\.0[12]\.") & d["DS_CONTA"].str.lower().fillna("").str.contains("arrendamento")
+          & ~d["DS_CONTA"].str.lower().fillna("").str.contains("receber")].copy()
+    d = d[d["DT_REFER"] == d.groupby("CNPJ_CIA")["DT_REFER"].transform("max")]
+    d["V"] = valor(d)
+    escolhidas = []
+    for cnpj, g in d.groupby("CNPJ_CIA"):
+        codigos = set(g["CD_CONTA"])
+        # fica só com as contas cujo "pai" não foi também escolhido
+        g = g[[not any(c != o and c.startswith(o + ".") for o in codigos) for c in g["CD_CONTA"]]]
+        escolhidas.append(g)
+    if not escolhidas:
+        return pd.Series(dtype=float)
+    return pd.concat(escolhidas).groupby("CNPJ_CIA")["V"].sum()
+
+
+def depreciacao(dfc_df: pd.DataFrame) -> pd.DataFrame:
+    """Depreciação e amortização do fluxo de caixa operacional (6.01.01.xx)."""
+    if dfc_df.empty:
+        return dfc_df
+    ds = dfc_df["DS_CONTA"].str.lower().fillna("")
+    d = dfc_df[dfc_df["CD_CONTA"].str.startswith("6.01.01.") & (ds.str.contains("deprecia") | ds.str.contains("amortiza"))
+               & ~ds.str.contains("custo de transa") & ~ds.str.contains("des[aá]gio")].copy()
+    d["V"] = valor(d).abs()
+    return d.groupby(["CNPJ_CIA", "DT_REFER", "DT_INI_EXERC", "DT_FIM_EXERC", "ORDEM_EXERC"], as_index=False)["V"].sum()
+
+
 def conta_exata(df: pd.DataFrame, codigos) -> pd.DataFrame:
     if df.empty:
         return df
@@ -332,7 +363,23 @@ def main() -> int:
     bpp_all, bpa_all = balanco("_BPP_con_", "_BPP_ind_"), balanco("_BPA_con_", "_BPA_ind_")
     divida = saldo_recente(bpp_all, ["2.01.04", "2.02.01"])
     caixa = saldo_recente(bpa_all, ["1.01.01", "1.01.02"])
-    dl = (divida.reindex(divida.index.union(caixa.index)).fillna(0) - caixa.reindex(divida.index.union(caixa.index)).fillna(0)).rename("divida_liquida").reset_index().rename(columns={"index": "CNPJ_CIA"})
+    arrend = arrendamentos(bpp_all)
+    idx = divida.index.union(caixa.index).union(arrend.index)
+    dl = pd.DataFrame({
+        "divida_bruta": divida.reindex(idx).fillna(0),
+        "arrendamentos": arrend.reindex(idx).fillna(0),
+        "caixa": caixa.reindex(idx).fillna(0),
+    })
+    dl["divida_liquida"] = dl["divida_bruta"] + dl["arrendamentos"] - dl["caixa"]
+    dl = dl.rename_axis("CNPJ_CIA").reset_index()
+
+    # EBITDA de 12 meses = resultado antes do financeiro (3.05) + depreciação e amortização (DFC)
+    ebit_dfp = conta_exata(carregar(dfp, "_DRE_con_", "_DRE_ind_"), ["3.05"])
+    ebit_itr = conta_exata(carregar(itr, "_DRE_con_", "_DRE_ind_"), ["3.05"]) if itr else pd.DataFrame()
+    e12 = doze_meses(anual(ebit_dfp), acumulado_ano(ebit_itr), ano_dfp).rename(columns={"v12": "ebit_12m"})[["CNPJ_CIA", "ebit_12m"]]
+    da12 = doze_meses(anual(depreciacao(dfc(dfp))), acumulado_ano(depreciacao(dfc(itr))), ano_dfp).rename(columns={"v12": "da_12m"})[["CNPJ_CIA", "da_12m"]]
+    dl = dl.merge(e12, on="CNPJ_CIA", how="outer").merge(da12, on="CNPJ_CIA", how="left")
+    dl["ebitda_12m"] = dl["ebit_12m"] + dl["da_12m"].fillna(0)
 
     # ações
     caps = [tabela(z, "composicao_capital") for z in (itr, dfp) if z]
@@ -349,8 +396,11 @@ def main() -> int:
             .merge(dl, on="CNPJ_CIA", how="left"))
     base = classificar(base)
     financeiro = base["setor_chave"].isin(["banco", "seguro", "bolsa"])
-    base.loc[financeiro, "divida_liquida"] = 0.0
+    for c in ("divida_liquida", "divida_bruta", "arrendamentos", "caixa"):
+        base.loc[financeiro, c] = 0.0
     base["div_liq_pl"] = base["divida_liquida"] / base["pl"]
+    base["div_liq_ebitda"] = base["divida_liquida"] / base["ebitda_12m"]
+    base.loc[financeiro | (base["ebitda_12m"] <= 0), "div_liq_ebitda"] = float("nan")
 
     escala_mil = (base["acoes"] > 0) & ((base["pl"] / base["acoes"]).abs() > 1000)
     base.loc[escala_mil, "acoes"] = base.loc[escala_mil, "acoes"] * 1000
@@ -376,6 +426,8 @@ def main() -> int:
             f.append("patrimônio negativo")
         if r.get("setor_origem") == "setor da CVM":
             f.append("setor classificado pelo cadastro da CVM (revisar)")
+        if pd.notna(r.get("div_liq_ebitda")) and r["div_liq_ebitda"] > 3:
+            f.append("dívida líquida acima de 3x o EBITDA")
         if pd.notna(r["roe"]) and abs(r["roe"]) > 80:
             f.append("ROE fora do comum (conferir)")
         if pd.notna(r["dt_balanco"]):
@@ -399,13 +451,13 @@ def main() -> int:
 
     cols = ["ticker", "CD_CVM", "CNPJ_CIA", "DENOM_COMERC", "DENOM_SOCIAL", "SETOR_ATIV", "segmento", "dt_balanco",
             "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "roe", "receita_12m", "cresc_receita_5a",
-            "divida_liquida", "div_liq_pl", "setor_chave", "setor", "recorrencia", "corte_setor", "gov", "setor_origem", "conferir"]
+            "divida_bruta", "arrendamentos", "caixa", "divida_liquida", "ebitda_12m", "div_liq_pl", "div_liq_ebitda", "setor_chave", "setor", "recorrencia", "corte_setor", "gov", "setor_origem", "conferir"]
     base = base[cols].sort_values("ticker")
     for c in ("lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
         base[c] = base[c].round(0)
-    for c in ("receita_12m", "divida_liquida"):
+    for c in ("receita_12m", "divida_liquida", "divida_bruta", "arrendamentos", "caixa", "ebitda_12m"):
         base[c] = base[c].round(0)
-    for c in ("lpa", "vpa", "dpa_12m", "roe", "cresc_receita_5a", "div_liq_pl"):
+    for c in ("lpa", "vpa", "dpa_12m", "roe", "cresc_receita_5a", "div_liq_pl", "div_liq_ebitda"):
         base[c] = base[c].round(4)
     base.to_csv(OUT / "fundamentos.csv", index=False)
     base[base["conferir"] != ""].to_csv(OUT / "conferir.csv", index=False)
