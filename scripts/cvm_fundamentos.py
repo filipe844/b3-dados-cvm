@@ -116,7 +116,7 @@ def dividendos_pagos(dfc: pd.DataFrame) -> pd.DataFrame:
         return dfc
     d = dfc.copy()
     ds = d["DS_CONTA"].str.lower().fillna("")
-    sel = d[d["CD_CONTA"].str.startswith("6.03") & (ds.str.contains("dividend") | ds.str.contains("juros sobre (?:o )?capital"))
+    sel = d[d["CD_CONTA"].str.startswith("6.03") & (ds.str.contains("dividend") | ds.str.contains("juros sobre (?:o )?capital") | ds.str.contains("provento") | ds.str.contains(r"\bjcp\b"))
             & ~ds.str.contains("receb")]
     sel = sel.assign(V=valor(sel).abs())
     return sel.groupby(["CNPJ_CIA", "DT_REFER", "DT_INI_EXERC", "DT_FIM_EXERC", "ORDEM_EXERC"], as_index=False)["V"].sum()
@@ -135,15 +135,15 @@ def acoes_em_circulacao(cap: pd.DataFrame) -> pd.DataFrame:
 
 def anual(df: pd.DataFrame) -> pd.DataFrame:
     """Valores do exercício fechado (DFP, ordem ÚLTIMO)."""
-    if df.empty:
-        return df
+    if df.empty or "ORDEM_EXERC" not in df.columns:
+        return pd.DataFrame(columns=["CNPJ_CIA", "DT_REFER", "V"])
     u = df[df["ORDEM_EXERC"].str.upper().str.contains("LTIMO") & ~df["ORDEM_EXERC"].str.upper().str.contains("PEN")]
     return u.groupby("CNPJ_CIA", as_index=False).agg(DT_REFER=("DT_REFER", "max"), V=("V", "last"))
 
 
 def acumulado_ano(df: pd.DataFrame) -> pd.DataFrame:
     """No ITR mais recente de cada empresa: acumulado do ano atual e o mesmo período do ano anterior."""
-    if df.empty:
+    if df.empty or "DT_INI_EXERC" not in df.columns:
         return pd.DataFrame(columns=["CNPJ_CIA", "DT_REFER", "atual", "anterior"])
     d = df.copy()
     d = d[d["DT_INI_EXERC"].str[5:10] == "01-01"]  # só linhas acumuladas desde janeiro
@@ -271,6 +271,16 @@ def depreciacao(dfc_df: pd.DataFrame) -> pd.DataFrame:
     return d.groupby(["CNPJ_CIA", "DT_REFER", "DT_INI_EXERC", "DT_FIM_EXERC", "ORDEM_EXERC"], as_index=False)["V"].sum()
 
 
+def dva_linhas(dva: pd.DataFrame, codigos_mais, codigos_menos=()) -> pd.DataFrame:
+    """Soma de contas da DVA (com sinal) por período, no formato usado por anual()/acumulado_ano()."""
+    if dva.empty:
+        return dva
+    chaves = ["CNPJ_CIA", "DT_REFER", "DT_INI_EXERC", "DT_FIM_EXERC", "ORDEM_EXERC"]
+    d = dva[dva["CD_CONTA"].isin(list(codigos_mais) + list(codigos_menos))].copy()
+    d["V"] = valor(d) * d["CD_CONTA"].map(lambda c: -1.0 if c in codigos_menos else 1.0)
+    return d.groupby(chaves, as_index=False, dropna=False)["V"].sum()
+
+
 def conta_exata(df: pd.DataFrame, codigos) -> pd.DataFrame:
     if df.empty:
         return df
@@ -337,7 +347,37 @@ def main() -> int:
     # lucro
     lucro_dfp = lucro_controladora(carregar(dfp, "_DRE_con_", "_DRE_ind_"))
     lucro_itr = lucro_controladora(carregar(itr, "_DRE_con_", "_DRE_ind_")) if itr else pd.DataFrame()
-    l12 = doze_meses(anual(lucro_dfp), acumulado_ano(lucro_itr), ano_dfp).rename(columns={"v12": "lucro_12m", "dt": "dt_balanco", "ano": "lucro_ano_fechado", "atual": "lucro_acum_ano", "anterior": "lucro_acum_ano_ant", "metodo": "metodo_lucro"})
+    dva_dfp = carregar(dfp, "_DVA_con_", "_DVA_ind_")
+    dva_itr = carregar(itr, "_DVA_con_", "_DVA_ind_") if itr else pd.DataFrame()
+    # lucro pela DVA = remuneração do capital próprio menos a parte retida dos não controladores
+    luc_dva_dfp = dva_linhas(dva_dfp, ["7.08.04"], ["7.08.04.04"])
+    luc_dva_itr = dva_linhas(dva_itr, ["7.08.04"], ["7.08.04.04"])
+    a_dre, a_dva = anual(lucro_dfp), anual(luc_dva_dfp)
+    q_dre, q_dva = acumulado_ano(lucro_itr), acumulado_ano(luc_dva_itr)
+
+    def completar(principal, reserva, cols):
+        if reserva.empty or "CNPJ_CIA" not in reserva.columns:
+            return principal, pd.Series(dtype=bool)
+        m = principal.merge(reserva, on="CNPJ_CIA", how="outer", suffixes=("", "_r"))
+        usado = pd.Series(False, index=m.index)
+        for c in cols:
+            vazio = m[c].isna() | (pd.to_numeric(m[c], errors="coerce") == 0)
+            troca = vazio & m[c + "_r"].notna() & (pd.to_numeric(m[c + "_r"], errors="coerce") != 0)
+            m.loc[troca, c] = m.loc[troca, c + "_r"]
+            usado |= troca
+        if "DT_REFER_r" in m:
+            m["DT_REFER"] = m["DT_REFER"].fillna(m["DT_REFER_r"])
+        m["_dva"] = usado
+        return m[[c for c in principal.columns] + ["_dva"]], m.set_index("CNPJ_CIA")["_dva"]
+
+    a_fin, usou_a = completar(a_dre, a_dva, ["V"])
+    q_fin, usou_q = completar(q_dre, q_dva, ["atual", "anterior"])
+    l12 = doze_meses(a_fin.drop(columns="_dva", errors="ignore"), q_fin.drop(columns="_dva", errors="ignore"), ano_dfp).rename(columns={"v12": "lucro_12m", "dt": "dt_balanco", "ano": "lucro_ano_fechado", "atual": "lucro_acum_ano", "anterior": "lucro_acum_ano_ant", "metodo": "metodo_lucro"})
+    usou = pd.concat([usou_a, usou_q]).groupby(level=0).any() if len(usou_a) or len(usou_q) else pd.Series(dtype=bool)
+    l12["lucro_pela_dva"] = l12["CNPJ_CIA"].map(usou).fillna(False)
+    comp = a_dre.merge(a_dva, on="CNPJ_CIA", suffixes=("", "_dva")) if ("CNPJ_CIA" in a_dva.columns and not a_dva.empty) else pd.DataFrame(columns=["CNPJ_CIA", "V", "V_dva"])
+    diverge = comp[(comp["V"].abs() > 0) & (comp["V_dva"].abs() > 0) & ((comp["V"] / comp["V_dva"] - 1).abs() > 0.10)]["CNPJ_CIA"]
+    l12["lucro_dre_dva_diverge"] = l12["CNPJ_CIA"].isin(set(diverge))
 
     # dividendos (DFC método direto ou indireto)
     def dfc(z):
@@ -351,7 +391,17 @@ def main() -> int:
         return todas.drop_duplicates(["CNPJ_CIA", "DT_REFER", "CD_CONTA", "DT_INI_EXERC", "ORDEM_EXERC"])
     dv_dfp = dividendos_pagos(dfc(dfp))
     dv_itr = dividendos_pagos(dfc(itr))
-    d12 = doze_meses(anual(dv_dfp), acumulado_ano(dv_itr), ano_dfp).rename(columns={"v12": "div_12m"})[["CNPJ_CIA", "div_12m"]]
+    d_pago = doze_meses(anual(dv_dfp), acumulado_ano(dv_itr), ano_dfp).rename(columns={"v12": "div_pago_12m"})[["CNPJ_CIA", "div_pago_12m"]]
+    dd_dfp = dva_linhas(dva_dfp, ["7.08.04.01", "7.08.04.02"])
+    dd_itr = dva_linhas(dva_itr, ["7.08.04.01", "7.08.04.02"])
+    d_decl = doze_meses(anual(dd_dfp), acumulado_ano(dd_itr), ano_dfp).rename(columns={"v12": "div_declarado_12m"})[["CNPJ_CIA", "div_declarado_12m"]]
+    d12 = d_pago.merge(d_decl, on="CNPJ_CIA", how="outer")
+    for c in ("div_pago_12m", "div_declarado_12m"):
+        d12[c] = pd.to_numeric(d12[c], errors="coerce")
+    # dividendo do período (declarado sobre o lucro) é o que conta; sem DVA, usa o que foi pago
+    d12["div_12m"] = d12["div_declarado_12m"].where(d12["div_declarado_12m"].fillna(0) > 0, d12["div_pago_12m"])
+    d12["fonte_dividendo"] = "declarado (DVA)"
+    d12.loc[~(d12["div_declarado_12m"].fillna(0) > 0), "fonte_dividendo"] = "pago (fluxo de caixa)"
     # auditoria: lucro do DFP e linhas de financiamento (6.03) e DVA de remuneração do capital
     lucro_dfp[["CNPJ_CIA", "DT_REFER", "ORDEM_EXERC", "DT_INI_EXERC", "DT_FIM_EXERC", "CD_CONTA", "DS_CONTA", "V"]].to_csv(OUT / "auditoria_lucro_dfp.csv", index=False)
     for nome, z in (("dfp", dfp), ("itr", itr)):
@@ -446,11 +496,19 @@ def main() -> int:
     base["lpa"] = base["lucro_12m"] / base["acoes"]
     base["vpa"] = base["pl"] / base["acoes"]
     base["dpa_12m"] = base["div_12m"] / base["acoes"]
+    base["dpa_pago_12m"] = base["div_pago_12m"] / base["acoes"]
     base["roe"] = 100 * base["lucro_12m"] / base["pl"]
 
     # ------------------------------------------------------------ conferências
     def flags(r):
         f = []
+        if r.get("lucro_pela_dva"):
+            f.append("lucro tirado da DVA porque a DRE veio zerada na CVM")
+        if r.get("lucro_dre_dva_diverge"):
+            f.append("lucro da DRE diverge mais de 10% da DVA")
+        la, l12v = r.get("lucro_ano_fechado"), r.get("lucro_12m")
+        if pd.notna(la) and pd.notna(l12v) and la > 0 and l12v > 0 and (l12v / la > 1.5 or l12v / la < 0.5):
+            f.append("lucro de 12 meses muito diferente do ano fechado (possível efeito não recorrente)")
         if str(r.get("metodo_lucro", "")).startswith("anualizado"):
             f.append("lucro de 12 meses estimado: a CVM não trouxe o comparativo")
         if pd.isna(r["lucro_12m"]):
@@ -487,14 +545,14 @@ def main() -> int:
         base = base.drop(columns=["lpa_ant"])
 
     cols = ["ticker", "CD_CVM", "CNPJ_CIA", "DENOM_COMERC", "DENOM_SOCIAL", "SETOR_ATIV", "segmento", "dt_balanco",
-            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "roe", "receita_12m", "cresc_receita_5a",
+            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "dpa_pago_12m", "fonte_dividendo", "roe", "receita_12m", "cresc_receita_5a",
             "divida_bruta", "arrendamentos", "caixa", "divida_liquida", "ebitda_12m", "div_liq_pl", "div_liq_ebitda", "setor_chave", "setor", "recorrencia", "corte_setor", "gov", "setor_origem", "conferir"]
     base = base[cols].sort_values("ticker")
     for c in ("lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
         base[c] = base[c].round(0)
     for c in ("receita_12m", "divida_liquida", "divida_bruta", "arrendamentos", "caixa", "ebitda_12m"):
         base[c] = base[c].round(0)
-    for c in ("lpa", "vpa", "dpa_12m", "roe", "cresc_receita_5a", "div_liq_pl", "div_liq_ebitda"):
+    for c in ("lpa", "vpa", "dpa_12m", "dpa_pago_12m", "roe", "cresc_receita_5a", "div_liq_pl", "div_liq_ebitda"):
         base[c] = base[c].round(4)
     base.to_csv(OUT / "fundamentos.csv", index=False)
     base[base["conferir"] != ""].to_csv(OUT / "conferir.csv", index=False)
