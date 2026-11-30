@@ -220,6 +220,26 @@ def classificar(base: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([base, c], axis=1)
 
 
+def emprestimos(bpp: pd.DataFrame) -> pd.Series:
+    """Empréstimos, financiamentos e debêntures (curto + longo prazo) do balanço mais recente.
+    Procura pela descrição em qualquer nível de 2.01/2.02 e soma só as contas mais altas, sem dupla contagem."""
+    if bpp.empty:
+        return pd.Series(dtype=float)
+    d = bpp[bpp["ORDEM_EXERC"].str.upper().str.contains("LTIMO") & ~bpp["ORDEM_EXERC"].str.upper().str.contains("PEN")]
+    ds = d["DS_CONTA"].str.lower().fillna("")
+    d = d[d["CD_CONTA"].str.match(r"^2\.0[12]\.") & ds.str.contains(r"empr[eé]stimo|financiamento|deb[eê]nture")
+          & ~ds.str.contains("arrendamento") & ~ds.str.contains("receber") & ~ds.str.contains("partes relacionadas")].copy()
+    d = d[d["DT_REFER"] == d.groupby("CNPJ_CIA")["DT_REFER"].transform("max")]
+    d["V"] = valor(d)
+    partes = []
+    for cnpj, g in d.groupby("CNPJ_CIA"):
+        codigos = set(g["CD_CONTA"])
+        partes.append(g[[not any(c != o and c.startswith(o + ".") for o in codigos) for c in g["CD_CONTA"]]])
+    if not partes:
+        return pd.Series(dtype=float)
+    return pd.concat(partes).groupby("CNPJ_CIA")["V"].sum()
+
+
 def arrendamentos(bpp: pd.DataFrame) -> pd.Series:
     """Passivo de arrendamento (IFRS 16) no balanço mais recente, sem contar a mesma conta duas vezes."""
     if bpp.empty:
@@ -361,7 +381,7 @@ def main() -> int:
         partes = [p for p in partes if not p.empty]
         return pd.concat(partes) if partes else pd.DataFrame()
     bpp_all, bpa_all = balanco("_BPP_con_", "_BPP_ind_"), balanco("_BPA_con_", "_BPA_ind_")
-    divida = saldo_recente(bpp_all, ["2.01.04", "2.02.01"])
+    divida = emprestimos(bpp_all)
     caixa = saldo_recente(bpa_all, ["1.01.01", "1.01.02"])
     arrend = arrendamentos(bpp_all)
     idx = divida.index.union(caixa.index).union(arrend.index)
