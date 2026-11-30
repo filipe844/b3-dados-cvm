@@ -422,8 +422,11 @@ def main() -> int:
                     l12.at[i, "metodo_lucro"] = "12 meses (ano fechado do release, CVM zerada)"
     usou = pd.concat([usou_a, usou_q]).groupby(level=0).any() if len(usou_a) or len(usou_q) else pd.Series(dtype=bool)
     l12["lucro_pela_dva"] = l12["CNPJ_CIA"].map(usou).fillna(False)
-    comp = a_dre.merge(a_dva, on="CNPJ_CIA", suffixes=("", "_dva")) if ("CNPJ_CIA" in a_dva.columns and not a_dva.empty) else pd.DataFrame(columns=["CNPJ_CIA", "V", "V_dva"])
-    diverge = comp[(comp["V"].abs() > 0) & (comp["V_dva"].abs() > 0) & ((comp["V"] / comp["V_dva"] - 1).abs() > 0.10)]["CNPJ_CIA"]
+    # conferência: lucro consolidado total da DRE (3.11) contra a remuneração do capital próprio da DVA (7.08.04)
+    tot_dre = anual(conta_exata(carregar(dfp, "_DRE_con_", "_DRE_ind_"), ["3.11"]))
+    tot_dva = anual(dva_linhas(dva_dfp, ["7.08.04"]))
+    comp = tot_dre.merge(tot_dva, on="CNPJ_CIA", suffixes=("", "_dva")) if not tot_dva.empty else pd.DataFrame(columns=["CNPJ_CIA", "V", "V_dva"])
+    diverge = comp[(comp["V"].abs() > 0) & (comp["V_dva"].abs() > 0) & ((comp["V"] - comp["V_dva"]).abs() > 0.10 * comp["V"].abs()) & ((comp["V"] - comp["V_dva"]).abs() > 5e6)]["CNPJ_CIA"]
     l12["lucro_dre_dva_diverge"] = l12["CNPJ_CIA"].isin(set(diverge))
 
     # dividendos (DFC método direto ou indireto)
