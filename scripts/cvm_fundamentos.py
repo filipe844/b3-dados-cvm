@@ -550,7 +550,7 @@ def main() -> int:
     def flags(r):
         f = []
         if r.get("historico_outro_cnpj"):
-            f.append("histórico de lucro lido do CNPJ anterior da mesma empresa (reorganização)")
+            f.append("histórico de lucro completado com o CNPJ anterior ou o release documentado em correcoes.csv")
         if r.get("lucro_pela_dva"):
             f.append("lucro tirado da DVA porque a DRE veio zerada na CVM")
         if r.get("lucro_dre_dva_diverge"):
