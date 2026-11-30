@@ -299,6 +299,19 @@ def saldo_recente(df: pd.DataFrame, codigos) -> pd.Series:
     return d.groupby("CNPJ_CIA")["V"].sum()
 
 
+# ---------------------------------------------------------------- correções documentadas
+def _correcoes():
+    arq = Path(__file__).resolve().parent / "correcoes.csv"
+    out = {}
+    if arq.exists():
+        for r in pd.read_csv(arq, dtype=str).itertuples():
+            out.setdefault(r.campo, {})[r.cnpj] = float(r.valor)
+    return out
+
+
+CORRECOES = _correcoes()
+
+
 # ---------------------------------------------------------------- principal
 def main() -> int:
     hoje = date.today()
@@ -395,12 +408,18 @@ def main() -> int:
             if nm is None or pd.isna(atual):
                 continue
             a = ano_por_nome.get(nm); b = ant_por_nome.get(nm)
-            if a and b and a[0] != cnpj and str(b[1])[5:10] == dt[5:10]:
+            if a and a[0] == cnpj:
+                a = None
+            if cnpj in CORRECOES.get("lucro_ano_fechado", {}):
+                a = (cnpj, CORRECOES["lucro_ano_fechado"][cnpj])
+            if a and b and str(b[1])[5:10] == dt[5:10]:
                 l12.at[i, "lucro_ano_fechado"] = a[1]
                 l12.at[i, "lucro_acum_ano_ant"] = b[2]
                 l12.at[i, "lucro_12m"] = a[1] + atual - b[2]
                 l12.at[i, "metodo_lucro"] = "12 meses"
                 l12.at[i, "historico_outro_cnpj"] = True
+                if cnpj in CORRECOES.get("lucro_ano_fechado", {}):
+                    l12.at[i, "metodo_lucro"] = "12 meses (ano fechado do release, CVM zerada)"
     usou = pd.concat([usou_a, usou_q]).groupby(level=0).any() if len(usou_a) or len(usou_q) else pd.Series(dtype=bool)
     l12["lucro_pela_dva"] = l12["CNPJ_CIA"].map(usou).fillna(False)
     comp = a_dre.merge(a_dva, on="CNPJ_CIA", suffixes=("", "_dva")) if ("CNPJ_CIA" in a_dva.columns and not a_dva.empty) else pd.DataFrame(columns=["CNPJ_CIA", "V", "V_dva"])
