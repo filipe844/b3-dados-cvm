@@ -1,0 +1,43 @@
+name: Fundamentos CVM
+
+on:
+  schedule:
+    # 22h17 UTC = 19h17 em Recife, de segunda a sexta (depois do fechamento)
+    - cron: "17 22 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fundamentos-cvm
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Baixar e calcular a partir da CVM
+        run: python scripts/cvm_fundamentos.py
+
+      - name: Gravar o resultado no repositório
+        run: |
+          git config user.name "atualizacao-cvm"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/
+          if git diff --cached --quiet; then
+            echo "Sem mudanças nos dados."
+          else
+            git commit -m "Fundamentos CVM $(date -u +%Y-%m-%d)"
+            git push
+          fi
