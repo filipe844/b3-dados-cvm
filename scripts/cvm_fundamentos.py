@@ -160,12 +160,23 @@ def doze_meses(dfp_ano: pd.DataFrame, itr_acum: pd.DataFrame, ano_dfp: int) -> p
     """12 meses = ano fechado + acumulado do ano atual − mesmo período do ano anterior."""
     a = dfp_ano.rename(columns={"V": "ano", "DT_REFER": "dt_dfp"})
     m = a.merge(itr_acum, on="CNPJ_CIA", how="outer")
-    tem_itr = m["atual"].notna() & m["anterior"].notna() & (m["DT_REFER"].str[:4] == str(ano_dfp + 1))
-    m["v12"] = m["ano"]
+    for c in ("ano", "atual", "anterior"):
+        m[c] = pd.to_numeric(m[c], errors="coerce")
+    tem_itr = m["atual"].notna() & (m["DT_REFER"].astype(str).str[:4] == str(ano_dfp + 1))
+    # a CVM às vezes publica zerado o ano fechado ou o comparativo do ano anterior;
+    # nesse caso o acumulado do ano é anualizado e a empresa vai para conferência
+    incompleto = tem_itr & ((m["ano"].fillna(0) == 0) | (m["anterior"].fillna(0) == 0)) & (m["atual"].fillna(0) != 0)
+    m["v12"] = m["ano"].where(m["ano"].fillna(0) != 0)
     m.loc[tem_itr, "v12"] = m["ano"] + m["atual"] - m["anterior"]
+    meses = pd.to_numeric(m["DT_REFER"].str[5:7], errors="coerce")
+    if incompleto.any():
+        m.loc[incompleto, "v12"] = pd.to_numeric(m.loc[incompleto, "atual"]) * 12 / meses[incompleto]
+    m["metodo"] = "12 meses"
+    m.loc[~tem_itr, "metodo"] = "ano fechado"
+    m.loc[incompleto, "metodo"] = "anualizado (CVM sem comparativo)"
     m["dt"] = m["dt_dfp"]
     m.loc[tem_itr, "dt"] = m["DT_REFER"]
-    return m[["CNPJ_CIA", "v12", "dt", "ano", "atual", "anterior"]]
+    return m[["CNPJ_CIA", "v12", "dt", "ano", "atual", "anterior", "metodo"]]
 
 
 # ---------------------------------------------------------------- principal
@@ -214,7 +225,7 @@ def main() -> int:
     # lucro
     lucro_dfp = lucro_controladora(carregar(dfp, "_DRE_con_", "_DRE_ind_"))
     lucro_itr = lucro_controladora(carregar(itr, "_DRE_con_", "_DRE_ind_")) if itr else pd.DataFrame()
-    l12 = doze_meses(anual(lucro_dfp), acumulado_ano(lucro_itr), ano_dfp).rename(columns={"v12": "lucro_12m", "dt": "dt_balanco", "ano": "lucro_ano_fechado", "atual": "lucro_acum_ano", "anterior": "lucro_acum_ano_ant"})
+    l12 = doze_meses(anual(lucro_dfp), acumulado_ano(lucro_itr), ano_dfp).rename(columns={"v12": "lucro_12m", "dt": "dt_balanco", "ano": "lucro_ano_fechado", "atual": "lucro_acum_ano", "anterior": "lucro_acum_ano_ant", "metodo": "metodo_lucro"})
 
     # dividendos (DFC método direto ou indireto)
     def dfc(z):
@@ -261,6 +272,8 @@ def main() -> int:
     # ------------------------------------------------------------ conferências
     def flags(r):
         f = []
+        if str(r.get("metodo_lucro", "")).startswith("anualizado"):
+            f.append("lucro de 12 meses estimado: a CVM não trouxe o comparativo")
         if pd.isna(r["lucro_12m"]):
             f.append("sem lucro de 12 meses na CVM")
         if pd.isna(r["acoes"]) or r["acoes"] <= 0:
@@ -283,7 +296,7 @@ def main() -> int:
     base["conferir"] = base.apply(flags, axis=1)
     anterior = OUT / "fundamentos.csv"
     if anterior.exists():
-        velho = pd.read_csv(anterior, dtype={"ticker": str})[["ticker", "lpa"]].rename(columns={"lpa": "lpa_ant"})
+        velho = pd.read_csv(anterior, dtype={"ticker": str})[["ticker", "lpa"]].drop_duplicates("ticker").rename(columns={"lpa": "lpa_ant"})
         base = base.merge(velho, on="ticker", how="left")
         mudou = (base["lpa_ant"].notna() & base["lpa"].notna() & (base["lpa_ant"] != 0)
                  & ((base["lpa"] / base["lpa_ant"] - 1).abs() > 0.5) & (base["dt_balanco"].notna()))
@@ -291,9 +304,9 @@ def main() -> int:
         base = base.drop(columns=["lpa_ant"])
 
     cols = ["ticker", "CD_CVM", "CNPJ_CIA", "DENOM_COMERC", "DENOM_SOCIAL", "SETOR_ATIV", "segmento", "dt_balanco",
-            "lucro_12m", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "roe", "conferir"]
+            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "roe", "conferir"]
     base = base[cols].sort_values("ticker")
-    for c in ("lucro_12m", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
+    for c in ("lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
         base[c] = base[c].round(0)
     for c in ("lpa", "vpa", "dpa_12m", "roe"):
         base[c] = base[c].round(4)
