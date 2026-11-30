@@ -352,6 +352,19 @@ def main() -> int:
     dv_dfp = dividendos_pagos(dfc(dfp))
     dv_itr = dividendos_pagos(dfc(itr))
     d12 = doze_meses(anual(dv_dfp), acumulado_ano(dv_itr), ano_dfp).rename(columns={"v12": "div_12m"})[["CNPJ_CIA", "div_12m"]]
+    # auditoria: lucro do DFP e linhas de financiamento (6.03) e DVA de remuneração do capital
+    lucro_dfp[["CNPJ_CIA", "DT_REFER", "ORDEM_EXERC", "DT_INI_EXERC", "DT_FIM_EXERC", "CD_CONTA", "DS_CONTA", "V"]].to_csv(OUT / "auditoria_lucro_dfp.csv", index=False)
+    for nome, z in (("dfp", dfp), ("itr", itr)):
+        f = dfc(z)
+        if not f.empty:
+            f = f[f["CD_CONTA"].str.startswith("6.03")]
+            f = f[f["DT_REFER"] == f.groupby("CNPJ_CIA")["DT_REFER"].transform("max")]
+            f.assign(V=valor(f))[["CNPJ_CIA", "DT_REFER", "ORDEM_EXERC", "DT_INI_EXERC", "CD_CONTA", "DS_CONTA", "V"]].to_csv(OUT / f"auditoria_dfc603_{nome}.csv", index=False)
+        dva = carregar(z, "_DVA_con_", "_DVA_ind_") if z else pd.DataFrame()
+        if not dva.empty:
+            dva = dva[dva["CD_CONTA"].str.startswith("7.08.04") | dva["CD_CONTA"].str.startswith("7.08.03")]
+            dva = dva[dva["DT_REFER"] == dva.groupby("CNPJ_CIA")["DT_REFER"].transform("max")]
+            dva.assign(V=valor(dva))[["CNPJ_CIA", "DT_REFER", "ORDEM_EXERC", "DT_INI_EXERC", "CD_CONTA", "DS_CONTA", "V"]].to_csv(OUT / f"auditoria_dva_{nome}.csv", index=False)
     # registro das linhas usadas, para auditoria
     aud = lucro_itr[lucro_itr["CNPJ_CIA"].isin(set(vm["CNPJ_CIA"]))] if not lucro_itr.empty else lucro_itr
     if not aud.empty:
@@ -384,6 +397,10 @@ def main() -> int:
     divida = emprestimos(bpp_all)
     caixa = saldo_recente(bpa_all, ["1.01.01", "1.01.02"])
     arrend = arrendamentos(bpp_all)
+    if not bpa_all.empty:
+        a = bpa_all[bpa_all["CD_CONTA"].str.startswith("1.02") & bpa_all["DS_CONTA"].str.lower().fillna("").str.contains("aplica")]
+        a = a[a["DT_REFER"] == a.groupby("CNPJ_CIA")["DT_REFER"].transform("max")]
+        a.assign(V=valor(a))[["CNPJ_CIA", "DT_REFER", "ORDEM_EXERC", "CD_CONTA", "DS_CONTA", "V"]].to_csv(OUT / "auditoria_aplicacoes_lp.csv", index=False)
     idx = divida.index.union(caixa.index).union(arrend.index)
     dl = pd.DataFrame({
         "divida_bruta": divida.reindex(idx).fillna(0),
