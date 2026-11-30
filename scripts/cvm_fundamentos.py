@@ -197,6 +197,8 @@ def main() -> int:
                 break
     vm = vm[vm["Codigo_Negociacao"].notna() & vm["Mercado"].fillna("").str.contains("Bolsa", case=False)]
     vm = vm[vm["Data_Fim_Negociacao"].isna() | (vm["Data_Fim_Negociacao"] >= hoje.isoformat())]
+    vm["Codigo_Negociacao"] = vm["Codigo_Negociacao"].str.strip().str.upper()
+    vm = vm[vm["Codigo_Negociacao"].str.match(r"^[A-Z0-9]{4}\d{1,2}$") & vm["Codigo_Negociacao"].str[:4].str.contains("[A-Z]")]
     vm = vm.sort_values("Data_Referencia").drop_duplicates(["Codigo_Negociacao"], keep="last")
     vm = vm.rename(columns={"CNPJ_Companhia": "CNPJ_CIA", "Codigo_Negociacao": "ticker", "Segmento": "segmento"})
 
