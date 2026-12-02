@@ -1,31 +1,78 @@
-"""Baixa do Banco Central (SGS) os juros de referência da renda fixa e grava data/juros.csv.
+"""Juros de referência para o preço justo, gravados em data/juros.csv.
 
-- CDI anualizado (série 4389): o que os bancos pagam no CDB a 100% do CDI.
-- Selic meta (série 432): a taxa do Copom.
+Taxa de desconto (decisão do Filipe em 01/12/2026, estilo Buffett, sem prêmio):
+    juro real do Tesouro IPCA+ mais longo (Tesouro Transparente)
+    composto com a inflação esperada de longo prazo (boletim Focus, Banco Central).
 
-O painel usa o CDI como taxa de desconto sem risco (estilo Buffett, sem prêmio).
+Também grava CDI e Selic do Banco Central, só como referência.
 """
 import csv
+import io
 import os
+from datetime import datetime
 
 import requests
 
-SERIES = {"cdi": 4389, "selic": 432}
-URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{}/dados/ultimos/1?formato=json"
+SGS = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.{}/dados/ultimos/1?formato=json"
+TESOURO = ("https://www.tesourotransparente.gov.br/ckan/dataset/df56aa42-484a-4a59-8184-7676580c81e3/"
+           "resource/796d2059-14e9-44e3-80c9-2d9e30b405c1/download/PrecoTaxaTesouroDireto.csv")
+FOCUS = ("https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais"
+         "?$top=200&$filter=Indicador%20eq%20'IPCA'&$orderby=Data%20desc&$format=json"
+         "&$select=Indicador,Data,DataReferencia,Mediana,baseCalculo")
+HEAD = {"User-Agent": "Mozilla/5.0 (painel-b3; contato via github filipe844)"}
 
 
-def ultimo(serie):
-    r = requests.get(URL.format(serie), timeout=60)
+def num(s):
+    return float(str(s).replace(".", "").replace(",", ".")) if "," in str(s) else float(s)
+
+
+def sgs(serie):
+    r = requests.get(SGS.format(serie), timeout=60, headers=HEAD)
     r.raise_for_status()
     d = r.json()[-1]
     return float(str(d["valor"]).replace(",", ".")), d["data"]
 
 
+def ipca_longo():
+    r = requests.get(TESOURO, timeout=300, headers=HEAD)
+    r.raise_for_status()
+    texto = r.content.decode("latin-1")
+    linhas = list(csv.DictReader(io.StringIO(texto), delimiter=";"))
+    dt = lambda s: datetime.strptime(s, "%d/%m/%Y")
+    ipca = [l for l in linhas if l["Tipo Titulo"].strip() == "Tesouro IPCA+"]
+    base = max(dt(l["Data Base"]) for l in ipca)
+    hoje = [l for l in ipca if dt(l["Data Base"]) == base]
+    longo = max(hoje, key=lambda l: dt(l["Data Vencimento"]))
+    taxa = num(longo["Taxa Compra Manha"]) or num(longo["Taxa Venda Manha"])
+    return taxa, longo["Data Vencimento"], base.strftime("%d/%m/%Y")
+
+
+def inflacao_longa():
+    r = requests.get(FOCUS, timeout=60, headers=HEAD)
+    r.raise_for_status()
+    v = [x for x in r.json()["value"] if int(x.get("baseCalculo", 0)) == 0]
+    ultima = max(x["Data"] for x in v)
+    v = [x for x in v if x["Data"] == ultima]
+    longe = max(v, key=lambda x: int(x["DataReferencia"]))
+    return float(longe["Mediana"]), longe["DataReferencia"], ultima
+
+
 def main():
     linhas = []
-    for nome, serie in SERIES.items():
-        valor, data = ultimo(serie)
-        linhas.append({"indicador": nome, "valor": round(valor, 2), "data": data})
+    for nome, serie in {"cdi": 4389, "selic": 432}.items():
+        try:
+            valor, data = sgs(serie)
+            linhas.append({"indicador": nome, "valor": round(valor, 2), "data": data})
+        except Exception as e:  # noqa: BLE001
+            print("falhou", nome, e)
+    real, venc, dbase = ipca_longo()
+    infl, ano, dfocus = inflacao_longa()
+    nominal = ((1 + real / 100) * (1 + infl / 100) - 1) * 100
+    linhas += [
+        {"indicador": "ipca_longo_real", "valor": round(real, 2), "data": f"{dbase} (venc. {venc})"},
+        {"indicador": "inflacao_longa", "valor": round(infl, 2), "data": f"Focus {dfocus} para {ano}"},
+        {"indicador": "taxa_desconto", "valor": round(nominal, 2), "data": dbase},
+    ]
     os.makedirs("data", exist_ok=True)
     with open("data/juros.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["indicador", "valor", "data"])
