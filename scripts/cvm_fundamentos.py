@@ -499,7 +499,8 @@ def main() -> int:
         lh = lh.assign(ano=pd.to_datetime(lh["DT_FIM_EXERC"], errors="coerce").dt.year)
         lh = lh[(pd.to_datetime(lh["DT_FIM_EXERC"], errors="coerce") - pd.to_datetime(lh["DT_INI_EXERC"], errors="coerce")).dt.days > 300]
         for (cnpj, ano_x), v in lh.groupby(["CNPJ_CIA", "ano"])["V"].last().items():
-            hist.setdefault((cnpj, int(ano_x)), v)  # a DFP mais nova (reapresentada) vale
+            if pd.notna(v) and v != 0:  # zero na CVM é falha de preenchimento, não lucro zero
+                hist.setdefault((cnpj, int(ano_x)), v)  # a DFP mais nova (reapresentada) vale
     hl = pd.DataFrame([(c, a, v) for (c, a), v in hist.items()], columns=["CNPJ_CIA", "ano", "V"])
     hw = hl.pivot_table(index="CNPJ_CIA", columns="ano", values="V", aggfunc="last") if not hl.empty else pd.DataFrame()
     anos_h = [ano_dfp - i for i in range(6)]
