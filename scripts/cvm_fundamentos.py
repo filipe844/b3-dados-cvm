@@ -487,6 +487,15 @@ def main() -> int:
         j = j[(j["a"] > 0) & (j["b"] > 0)]
         cresc = 100 * ((j["a"] / j["b"]) ** (1 / 5) - 1)
     cr = cresc.rename("cresc_receita_5a").reset_index().rename(columns={"index": "CNPJ_CIA"})
+    # crescimento anual do lucro da controladora em 5 anos (último DFP contra o de 5 anos antes); vazio se algum ano teve prejuízo
+    cl = pd.Series(dtype=float)
+    if dfp5:
+        luc_a = anual(lucro_dfp).set_index("CNPJ_CIA")["V"]
+        luc_b = anual(lucro_controladora(carregar(dfp5, "_DRE_con_", "_DRE_ind_"))).set_index("CNPJ_CIA")["V"]
+        jl = pd.concat([luc_a.rename("a"), luc_b.rename("b")], axis=1).dropna()
+        jl = jl[(jl["a"] > 0) & (jl["b"] > 0)]
+        cl = 100 * ((jl["a"] / jl["b"]) ** (1 / 5) - 1)
+    cr = cr.merge(cl.rename("cresc_lucro_5a").reset_index().rename(columns={"index": "CNPJ_CIA"}), on="CNPJ_CIA", how="outer")
 
     # dívida líquida = empréstimos (2.01.04 + 2.02.01) − caixa e aplicações (1.01.01 + 1.01.02)
     def balanco(trecho_con, trecho_ind):
@@ -597,14 +606,14 @@ def main() -> int:
         base = base.drop(columns=["lpa_ant"])
 
     cols = ["ticker", "CD_CVM", "CNPJ_CIA", "DENOM_COMERC", "DENOM_SOCIAL", "SETOR_ATIV", "segmento", "dt_balanco",
-            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "dpa_pago_12m", "fonte_dividendo", "roe", "receita_12m", "cresc_receita_5a",
+            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "dpa_pago_12m", "fonte_dividendo", "roe", "receita_12m", "cresc_receita_5a", "cresc_lucro_5a",
             "divida_bruta", "arrendamentos", "caixa", "divida_liquida", "ebitda_12m", "div_liq_pl", "div_liq_ebitda", "setor_chave", "setor", "recorrencia", "corte_setor", "gov", "setor_origem", "conferir"]
     base = base[cols].sort_values("ticker")
     for c in ("lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
         base[c] = base[c].round(0)
     for c in ("receita_12m", "divida_liquida", "divida_bruta", "arrendamentos", "caixa", "ebitda_12m"):
         base[c] = base[c].round(0)
-    for c in ("lpa", "vpa", "dpa_12m", "dpa_pago_12m", "roe", "cresc_receita_5a", "div_liq_pl", "div_liq_ebitda"):
+    for c in ("lpa", "vpa", "dpa_12m", "dpa_pago_12m", "roe", "cresc_receita_5a", "cresc_lucro_5a", "div_liq_pl", "div_liq_ebitda"):
         base[c] = base[c].round(4)
     base.to_csv(OUT / "fundamentos.csv", index=False)
     base[base["conferir"] != ""].to_csv(OUT / "conferir.csv", index=False)
