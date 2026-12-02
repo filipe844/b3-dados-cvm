@@ -487,15 +487,29 @@ def main() -> int:
         j = j[(j["a"] > 0) & (j["b"] > 0)]
         cresc = 100 * ((j["a"] / j["b"]) ** (1 / 5) - 1)
     cr = cresc.rename("cresc_receita_5a").reset_index().rename(columns={"index": "CNPJ_CIA"})
-    # crescimento anual do lucro da controladora em 5 anos (último DFP contra o de 5 anos antes); vazio se algum ano teve prejuízo
-    cl = pd.Series(dtype=float)
-    if dfp5:
-        luc_a = anual(lucro_dfp).set_index("CNPJ_CIA")["V"]
-        luc_b = anual(lucro_controladora(carregar(dfp5, "_DRE_con_", "_DRE_ind_"))).set_index("CNPJ_CIA")["V"]
-        jl = pd.concat([luc_a.rename("a"), luc_b.rename("b")], axis=1).dropna()
-        jl = jl[(jl["a"] > 0) & (jl["b"] > 0)]
-        cl = 100 * ((jl["a"] / jl["b"]) ** (1 / 5) - 1)
-    cr = cr.merge(cl.rename("cresc_lucro_5a").reset_index().rename(columns={"index": "CNPJ_CIA"}), on="CNPJ_CIA", how="outer")
+    # histórico anual do lucro da controladora (6 exercícios, DFPs de ano_dfp, ano_dfp-2 e ano_dfp-4; cada uma traz o ano e o anterior)
+    hist = {}
+    for k, ano_h in enumerate((ano_dfp, ano_dfp - 2, ano_dfp - 4)):
+        zh = dfp if k == 0 else abrir_zip(f"{BASE}/DOC/DFP/DADOS/dfp_cia_aberta_{ano_h}.zip")
+        if not zh:
+            continue
+        lh = lucro_controladora(carregar(zh, "_DRE_con_", "_DRE_ind_"))
+        if lh.empty:
+            continue
+        lh = lh.assign(ano=pd.to_datetime(lh["DT_FIM_EXERC"], errors="coerce").dt.year)
+        lh = lh[(pd.to_datetime(lh["DT_FIM_EXERC"], errors="coerce") - pd.to_datetime(lh["DT_INI_EXERC"], errors="coerce")).dt.days > 300]
+        for (cnpj, ano_x), v in lh.groupby(["CNPJ_CIA", "ano"])["V"].last().items():
+            hist.setdefault((cnpj, int(ano_x)), v)  # a DFP mais nova (reapresentada) vale
+    hl = pd.DataFrame([(c, a, v) for (c, a), v in hist.items()], columns=["CNPJ_CIA", "ano", "V"])
+    hw = hl.pivot_table(index="CNPJ_CIA", columns="ano", values="V", aggfunc="last") if not hl.empty else pd.DataFrame()
+    anos_h = [ano_dfp - i for i in range(6)]
+    for a in anos_h:
+        if a not in hw.columns:
+            hw[a] = float("nan")
+    hw = hw[anos_h]
+    hw.columns = [f"_y{i}" for i in range(6)]
+    hw["lucro_hist"] = [";".join(f"{ano_dfp - i}:{round(r[f'_y{i}'] / 1e6, 1)}" for i in range(5, -1, -1) if pd.notna(r[f"_y{i}"])) for _, r in hw.iterrows()]
+    cr = cr.merge(hw.reset_index(), on="CNPJ_CIA", how="outer")
 
     # dívida líquida = empréstimos (2.01.04 + 2.02.01) − caixa e aplicações (1.01.01 + 1.01.02)
     def balanco(trecho_con, trecho_ind):
@@ -557,6 +571,15 @@ def main() -> int:
     base["dpa_12m"] = base["div_12m"] / base["acoes"]
     base["dpa_pago_12m"] = base["div_pago_12m"] / base["acoes"]
     base["roe"] = 100 * base["lucro_12m"] / base["pl"]
+    # Graham: lucro médio de 3 anos (12 meses + 2 últimos exercícios fechados)
+    tres = base[["lucro_12m", "_y0", "_y1"]]
+    base["lucro_medio_3a"] = tres.mean(axis=1).where(tres.notna().all(axis=1))
+    # crescimento do lucro em 5 anos suavizado: média dos 2 anos mais antigos contra a dos 2 mais recentes (4 anos entre os pontos médios)
+    antigo = base[["_y5", "_y4"]].mean(axis=1).where(base[["_y5", "_y4"]].notna().all(axis=1))
+    recente = base[["_y1", "_y0"]].mean(axis=1).where(base[["_y1", "_y0"]].notna().all(axis=1))
+    ok = (antigo > 0) & (recente > 0) & (base[[f"_y{i}" for i in range(6)]] > 0).all(axis=1)
+    base["cresc_lucro_5a"] = (100 * ((recente / antigo) ** (1 / 4) - 1)).where(ok)
+    base["anos_com_lucro"] = (base[[f"_y{i}" for i in range(6)]] > 0).sum(axis=1)
 
     # ------------------------------------------------------------ conferências
     def flags(r):
@@ -606,10 +629,10 @@ def main() -> int:
         base = base.drop(columns=["lpa_ant"])
 
     cols = ["ticker", "CD_CVM", "CNPJ_CIA", "DENOM_COMERC", "DENOM_SOCIAL", "SETOR_ATIV", "segmento", "dt_balanco",
-            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "dpa_pago_12m", "fonte_dividendo", "roe", "receita_12m", "cresc_receita_5a", "cresc_lucro_5a",
+            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "dpa_pago_12m", "fonte_dividendo", "roe", "receita_12m", "cresc_receita_5a", "cresc_lucro_5a", "lucro_medio_3a", "anos_com_lucro", "lucro_hist",
             "divida_bruta", "arrendamentos", "caixa", "divida_liquida", "ebitda_12m", "div_liq_pl", "div_liq_ebitda", "setor_chave", "setor", "recorrencia", "corte_setor", "gov", "setor_origem", "conferir"]
     base = base[cols].sort_values("ticker")
-    for c in ("lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
+    for c in ("lucro_12m", "lucro_medio_3a", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
         base[c] = base[c].round(0)
     for c in ("receita_12m", "divida_liquida", "divida_bruta", "arrendamentos", "caixa", "ebitda_12m"):
         base[c] = base[c].round(0)
