@@ -585,6 +585,12 @@ def main() -> int:
                     continue
                 p1, p0 = pl_fim.get((c, an)), pl_fim.get((c, an - 1))
                 plm = (p1 + p0) / 2 if (p1 and p0 and p1 > 0 and p0 > 0) else (p1 if p1 and p1 > 0 else None)
+                if not plm:  # patrimônio do ano faltando na CVM: usa o mais próximo (até 2 anos) ou o atual
+                    for dlt in (-1, 1, -2, 2):
+                        pv = pl_fim.get((c, an + dlt))
+                        if pv and pv > 0:
+                            plm = pv
+                            break
                 if plm:
                     roes.append(lu / plm)
                 rc = rec10.get((c, an))
