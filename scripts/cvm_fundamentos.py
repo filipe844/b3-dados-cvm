@@ -569,6 +569,12 @@ def main() -> int:
                 for (c, an), v in t.items():
                     if pd.notna(an) and pd.notna(v):
                         pl_fim.setdefault((c, int(an)), v - (m.get((c, an), 0) if pd.notna(m.get((c, an), 0)) else 0))
+        # nos 6 anos recentes vale o histórico já tratado (DVA, correções manuais e estimativas)
+        for reg in linhas:
+            for i in range(6):
+                v = reg.get(f"_y{i}")
+                if v is not None and pd.notna(v):
+                    lucro10[(reg["CNPJ_CIA"], anos_h[i])] = v
         anos10 = list(range(ano_dfp - 9, ano_dfp + 1))
         lin10 = []
         for c in sorted({c for c, _ in lucro10}):
