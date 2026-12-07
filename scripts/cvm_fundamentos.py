@@ -542,6 +542,58 @@ def main() -> int:
     hw = pd.DataFrame(linhas).set_index("CNPJ_CIA") if linhas else pd.DataFrame(columns=[f"_y{i}" for i in range(6)] + ["lucro_hist", "lucro_anos_estimados"])
     cr = cr.merge(hw.reset_index(), on="CNPJ_CIA", how="outer")
 
+    # histórico longo (até 10 exercícios) para normalizar a rentabilidade, como Graham e Shiller:
+    # ROE de cada ano = lucro da controladora ÷ patrimônio médio do ano; média dos anos disponíveis (empresas mais novas usam todos os anos que existem).
+    try:
+        lucro10, pl_fim, rec10 = dict(hist), {}, {}
+        for ano_h in range(ano_dfp, ano_dfp - 10, -2):
+            zh = dfp if ano_h == ano_dfp else abrir_zip(f"{BASE}/DOC/DFP/DADOS/dfp_cia_aberta_{ano_h}.zip")
+            if not zh:
+                continue
+            dre_h = carregar(zh, "_DRE_con_", "_DRE_ind_")
+            for key, v in por_ano(lucro_controladora(dre_h)).items():
+                lucro10.setdefault(key, v)
+            for key, v in por_ano(conta_exata(dre_h, ["3.01"])).items():
+                rec10.setdefault(key, v)
+            bpp_h = carregar(zh, "_BPP_con_", "_BPP_ind_")
+            if not bpp_h.empty:
+                d = bpp_h.copy()
+                d["V"] = valor(d)
+                ds = d["DS_CONTA"].str.lower().fillna("")
+                tot = d[ds.str.contains("patrim[oô]nio l[ií]quido") & d["CD_CONTA"].str.match(r"^2\.\d{2}$")]
+                mi = d[ds.str.contains("n[aã]o controlador") & d["CD_CONTA"].str.match(r"^2\.\d{2}\.\d{2}$")]
+                fim_t = pd.to_datetime(tot["DT_FIM_EXERC"], errors="coerce").dt.year
+                fim_m = pd.to_datetime(mi["DT_FIM_EXERC"], errors="coerce").dt.year
+                t = tot.assign(ano=fim_t).groupby(["CNPJ_CIA", "ano"])["V"].first()
+                m = mi.assign(ano=fim_m).groupby(["CNPJ_CIA", "ano"])["V"].first()
+                for (c, an), v in t.items():
+                    if pd.notna(an) and pd.notna(v):
+                        pl_fim.setdefault((c, int(an)), v - (m.get((c, an), 0) if pd.notna(m.get((c, an), 0)) else 0))
+        anos10 = list(range(ano_dfp - 9, ano_dfp + 1))
+        lin10 = []
+        for c in sorted({c for c, _ in lucro10}):
+            roes, margens, partes = [], [], []
+            for an in anos10:
+                lu = lucro10.get((c, an))
+                if lu is None or pd.isna(lu):
+                    continue
+                p1, p0 = pl_fim.get((c, an)), pl_fim.get((c, an - 1))
+                plm = (p1 + p0) / 2 if (p1 and p0 and p1 > 0 and p0 > 0) else (p1 if p1 and p1 > 0 else None)
+                if plm:
+                    roes.append(lu / plm)
+                rc = rec10.get((c, an))
+                if rc and rc > 0:
+                    margens.append(lu / rc)
+                partes.append(f"{an}:{round(lu / 1e6, 1)}" + (f"/{round(100 * lu / plm, 1)}%" if plm else ""))
+            lin10.append({"CNPJ_CIA": c, "roe_medio_10a": 100 * sum(roes) / len(roes) if roes else float("nan"),
+                          "anos_roe_10a": len(roes), "margem_media_10a": 100 * sum(margens) / len(margens) if margens else float("nan"),
+                          "hist_10a": ";".join(partes)})
+        h10 = pd.DataFrame(lin10)
+        if not h10.empty:
+            cr = cr.merge(h10, on="CNPJ_CIA", how="left")
+    except Exception as e:  # o histórico longo é complementar: se falhar, o resto do arquivo sai igual
+        print(f"Histórico de 10 anos indisponível: {e}", file=sys.stderr)
+
     # dívida líquida = empréstimos (2.01.04 + 2.02.01) − caixa e aplicações (1.01.01 + 1.01.02)
     def balanco(trecho_con, trecho_ind):
         partes = [carregar(z, trecho_con, trecho_ind) for z in (itr, dfp) if z]
@@ -670,14 +722,17 @@ def main() -> int:
         base = base.drop(columns=["lpa_ant"])
 
     cols = ["ticker", "CD_CVM", "CNPJ_CIA", "DENOM_COMERC", "DENOM_SOCIAL", "SETOR_ATIV", "segmento", "dt_balanco",
-            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "dpa_pago_12m", "fonte_dividendo", "roe", "receita_12m", "cresc_receita_5a", "cresc_lucro_5a", "lucro_medio_3a", "anos_com_lucro", "lucro_anos_estimados", "lucro_hist",
+            "lucro_12m", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes", "lpa", "vpa", "dpa_12m", "dpa_pago_12m", "fonte_dividendo", "roe", "receita_12m", "cresc_receita_5a", "cresc_lucro_5a", "lucro_medio_3a", "anos_com_lucro", "lucro_anos_estimados", "lucro_hist", "roe_medio_10a", "anos_roe_10a", "margem_media_10a", "hist_10a",
             "divida_bruta", "arrendamentos", "caixa", "divida_liquida", "ebitda_12m", "div_liq_pl", "div_liq_ebitda", "setor_chave", "setor", "recorrencia", "corte_setor", "gov", "setor_origem", "conferir"]
+    for c in ("roe_medio_10a", "anos_roe_10a", "margem_media_10a", "hist_10a"):
+        if c not in base.columns:
+            base[c] = float("nan")
     base = base[cols].sort_values("ticker")
     for c in ("lucro_12m", "lucro_medio_3a", "metodo_lucro", "lucro_ano_fechado", "lucro_acum_ano", "lucro_acum_ano_ant", "pl", "pl_total", "acoes"):
         base[c] = base[c].round(0)
     for c in ("receita_12m", "divida_liquida", "divida_bruta", "arrendamentos", "caixa", "ebitda_12m"):
         base[c] = base[c].round(0)
-    for c in ("lpa", "vpa", "dpa_12m", "dpa_pago_12m", "roe", "cresc_receita_5a", "cresc_lucro_5a", "div_liq_pl", "div_liq_ebitda"):
+    for c in ("lpa", "vpa", "dpa_12m", "dpa_pago_12m", "roe", "cresc_receita_5a", "cresc_lucro_5a", "div_liq_pl", "div_liq_ebitda", "roe_medio_10a", "margem_media_10a"):
         base[c] = base[c].round(4)
     base.to_csv(OUT / "fundamentos.csv", index=False)
     base[base["conferir"] != ""].to_csv(OUT / "conferir.csv", index=False)

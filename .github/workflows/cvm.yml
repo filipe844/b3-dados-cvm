@@ -5,6 +5,9 @@ on:
     # 22h17 UTC = 19h17 em Recife, de segunda a sexta (depois do fechamento)
     - cron: "17 22 * * 1-5"
   workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["scripts/**"]
 
 permissions:
   contents: write
