@@ -61,7 +61,17 @@ def inflacao_longa():
     return float(longe["Mediana"]), longe["DataReferencia"], ultima
 
 
+def anterior():
+    """Valores gravados na execução anterior, para não perder um indicador quando a fonte falha."""
+    try:
+        with open("data/juros.csv") as f:
+            return {l["indicador"]: l for l in csv.DictReader(f)}
+    except FileNotFoundError:
+        return {}
+
+
 def main():
+    velho = anterior()
     linhas = []
     for nome, serie in {"cdi": 4389, "selic": 432}.items():
         try:
@@ -69,23 +79,43 @@ def main():
             linhas.append({"indicador": nome, "valor": round(valor, 2), "data": data})
         except Exception as e:  # noqa: BLE001
             print("falhou", nome, e)
-    tes = tesouro()
-    real, venc, dbase = mais_longo(tes, "Tesouro IPCA+")
+            if nome in velho:  # mantém o último valor bom (o painel usa o CDI como taxa padrão)
+                linhas.append(velho[nome])
+    # 07/12/2026 (decisão do Filipe): sempre que uma fonte falhar, mantém o último valor bom de cada indicador.
+    def guarda(nome, valor, data):
+        linhas.append({"indicador": nome, "valor": round(valor, 2), "data": data})
+
+    def antigo(nome, e):
+        print("falhou", nome, e)
+        if nome in velho:
+            linhas.append(velho[nome])
+
+    tes = None
+    try:
+        tes = tesouro()
+    except Exception as e:  # noqa: BLE001
+        print("falhou Tesouro Transparente", e)
+    real = infl = None
+    try:
+        real, venc, dbase = mais_longo(tes, "Tesouro IPCA+")
+        guarda("ipca_longo_real", real, f"{dbase} (venc. {venc})")
+    except Exception as e:  # noqa: BLE001
+        antigo("ipca_longo_real", e)
+    try:
+        infl, ano, dfocus = inflacao_longa()
+        guarda("inflacao_longa", infl, f"Focus {dfocus} para {ano}")
+    except Exception as e:  # noqa: BLE001
+        antigo("inflacao_longa", e)
+    if real is not None and infl is not None:
+        guarda("taxa_desconto", ((1 + real / 100) * (1 + infl / 100) - 1) * 100, dbase)
+    else:
+        antigo("taxa_desconto", "falta Tesouro IPCA+ ou Focus")
     try:
         # 07/12/2026 (pedido do Filipe): o painel preenche sozinho a taxa do Tesouro Prefixado.
         pre, vpre, dpre = mais_longo(tes, "Tesouro Prefixado")
+        guarda("prefixado_longo", pre, f"{dpre} (venc. {vpre})")
     except Exception as e:  # noqa: BLE001
-        print("falhou prefixado", e)
-        pre = None
-    infl, ano, dfocus = inflacao_longa()
-    nominal = ((1 + real / 100) * (1 + infl / 100) - 1) * 100
-    linhas += [
-        {"indicador": "ipca_longo_real", "valor": round(real, 2), "data": f"{dbase} (venc. {venc})"},
-        {"indicador": "inflacao_longa", "valor": round(infl, 2), "data": f"Focus {dfocus} para {ano}"},
-        {"indicador": "taxa_desconto", "valor": round(nominal, 2), "data": dbase},
-    ]
-    if pre:
-        linhas.append({"indicador": "prefixado_longo", "valor": round(pre, 2), "data": f"{dpre} (venc. {vpre})"})
+        antigo("prefixado_longo", e)
     os.makedirs("data", exist_ok=True)
     with open("data/juros.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["indicador", "valor", "data"])
