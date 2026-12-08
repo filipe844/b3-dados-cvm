@@ -4,7 +4,7 @@ Taxa de desconto (decisão do Filipe em 01/12/2026, estilo Buffett, sem prêmio)
     juro real do Tesouro IPCA+ mais longo (Tesouro Transparente)
     composto com a inflação esperada de longo prazo (boletim Focus, Banco Central).
 
-Também grava CDI e Selic do Banco Central, só como referência.
+Também grava CDI e Selic do Banco Central e a taxa do Tesouro Prefixado mais longo, para o painel preencher sozinho.
 """
 import csv
 import io
@@ -33,15 +33,19 @@ def sgs(serie):
     return float(str(d["valor"]).replace(",", ".")), d["data"]
 
 
-def ipca_longo():
+def tesouro():
     r = requests.get(TESOURO, timeout=300, headers=HEAD)
     r.raise_for_status()
     texto = r.content.decode("latin-1")
-    linhas = list(csv.DictReader(io.StringIO(texto), delimiter=";"))
+    return list(csv.DictReader(io.StringIO(texto), delimiter=";"))
+
+
+def mais_longo(linhas, tipo):
+    """Taxa do título mais longo de um tipo, na data-base mais recente do arquivo."""
     dt = lambda s: datetime.strptime(s, "%d/%m/%Y")
-    ipca = [l for l in linhas if l["Tipo Titulo"].strip() == "Tesouro IPCA+"]
-    base = max(dt(l["Data Base"]) for l in ipca)
-    hoje = [l for l in ipca if dt(l["Data Base"]) == base]
+    tt = [l for l in linhas if l["Tipo Titulo"].strip() == tipo]
+    base = max(dt(l["Data Base"]) for l in tt)
+    hoje = [l for l in tt if dt(l["Data Base"]) == base]
     longo = max(hoje, key=lambda l: dt(l["Data Vencimento"]))
     taxa = num(longo["Taxa Compra Manha"]) or num(longo["Taxa Venda Manha"])
     return taxa, longo["Data Vencimento"], base.strftime("%d/%m/%Y")
@@ -65,7 +69,14 @@ def main():
             linhas.append({"indicador": nome, "valor": round(valor, 2), "data": data})
         except Exception as e:  # noqa: BLE001
             print("falhou", nome, e)
-    real, venc, dbase = ipca_longo()
+    tes = tesouro()
+    real, venc, dbase = mais_longo(tes, "Tesouro IPCA+")
+    try:
+        # 07/12/2026 (pedido do Filipe): o painel preenche sozinho a taxa do Tesouro Prefixado.
+        pre, vpre, dpre = mais_longo(tes, "Tesouro Prefixado")
+    except Exception as e:  # noqa: BLE001
+        print("falhou prefixado", e)
+        pre = None
     infl, ano, dfocus = inflacao_longa()
     nominal = ((1 + real / 100) * (1 + infl / 100) - 1) * 100
     linhas += [
@@ -73,6 +84,8 @@ def main():
         {"indicador": "inflacao_longa", "valor": round(infl, 2), "data": f"Focus {dfocus} para {ano}"},
         {"indicador": "taxa_desconto", "valor": round(nominal, 2), "data": dbase},
     ]
+    if pre:
+        linhas.append({"indicador": "prefixado_longo", "valor": round(pre, 2), "data": f"{dpre} (venc. {vpre})"})
     os.makedirs("data", exist_ok=True)
     with open("data/juros.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=["indicador", "valor", "data"])
