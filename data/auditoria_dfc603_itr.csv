@@ -1067,26 +1067,26 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,DT_INI_EXERC,CD_CONTA,DS_CONTA,V
 02.998.611/0001-04,2026-09-30,ÚLTIMO,2026-01-01,6.03.08,Integralização de capital,1200000000.0
 02.998.611/0001-04,2026-09-30,PENÚLTIMO,2025-01-01,6.03.09,Custo na emissão de ações,0.0
 02.998.611/0001-04,2026-09-30,ÚLTIMO,2026-01-01,6.03.09,Custo na emissão de ações,-20837000.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,-88609000.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,-54081000.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.01,Integralização de capital em dinheiro,0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.01,Integralização de capital em dinheiro,0.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.02,Compra de ações em tesouraria,0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.02,Compra de ações em tesouraria,0.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.05,"Recebimentos de empresas ligadas, operações não comerciais",0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.05,"Recebimentos de empresas ligadas, operações não comerciais",0.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.07,Dividendos e juros sobre capital próprio recebidos,0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.07,Dividendos e juros sobre capital próprio recebidos,0.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.08,"Captações Através de Empréstimos, Financiamentos e Debêntures",0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.08,"Captações Através de Empréstimos, Financiamentos e Debêntures",0.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.09,"Pagamentos de Empréstimos, Financiamentos e Debêntures",-88609000.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.09,"Pagamentos de Empréstimos, Financiamentos e Debêntures",-54081000.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.10,"Juros e Remunerações Pagas sobre Empréstimos, Financiamentos e Debêntures",0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.10,"Juros e Remunerações Pagas sobre Empréstimos, Financiamentos e Debêntures",0.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.11,"Pagamentos para empresas ligadas, operações não comerciais",0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.11,"Pagamentos para empresas ligadas, operações não comerciais",0.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.12,"Juros pagos a empresas ligadas, operações não comerciais",0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.12,"Juros pagos a empresas ligadas, operações não comerciais",0.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,-213996000.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,581000.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.01,Integralização de capital em dinheiro,0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.01,Integralização de capital em dinheiro,0.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.02,Compra de ações em tesouraria,0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.02,Compra de ações em tesouraria,0.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.05,"Pagamentos para empresas ligadas, operações não comerciais",0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.05,"Pagamentos para empresas ligadas, operações não comerciais",0.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.08,"Captações Através de Empréstimos, Financiamentos e Debêntures",22034000.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.08,"Captações Através de Empréstimos, Financiamentos e Debêntures",207618000.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.09,"Pagamentos de Empréstimos, Financiamentos e Debêntures",-236030000.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.09,"Pagamentos de Empréstimos, Financiamentos e Debêntures",-182634000.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.10,"Juros e Remunerações Pagas sobre Empréstimos, Financiamentos e Debêntures",0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.10,"Juros e Remunerações Pagas sobre Empréstimos, Financiamentos e Debêntures",0.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.11,"Pagamentos para empresas ligadas, operações não comerciais",0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.11,"Pagamentos para empresas ligadas, operações não comerciais",0.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.12,Pagamento de arrendamentos,0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.12,Pagamento de arrendamentos,-305000.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.13,Dividendos e juros sobre o capital próprio pagos,0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.13,Dividendos e juros sobre o capital próprio pagos,-24098000.0
 03.220.438/0001-73,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,5954146000.0
 03.220.438/0001-73,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,7970834000.0
 03.220.438/0001-73,2026-09-30,PENÚLTIMO,2025-01-01,6.03.01,Captação de empréstimos e financiamentos,5480526000.0
@@ -8849,10 +8849,14 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,DT_INI_EXERC,CD_CONTA,DS_CONTA,V
 02.998.301/0001-81,2026-09-30,ÚLTIMO,2026-01-01,6.03.07,Pagamento de dividendos,-263229000.0
 02.998.301/0001-81,2026-09-30,PENÚLTIMO,2025-01-01,6.03.08,Pagamento de juros sobre capital próprio,-90305000.0
 02.998.301/0001-81,2026-09-30,ÚLTIMO,2026-01-01,6.03.08,Pagamento de juros sobre capital próprio,-102227000.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.03,Dividendos e juros sobre o capital próprio pagos,0.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.03,Dividendos e juros sobre o capital próprio pagos,0.0
-03.014.553/0001-91,2026-03-31,PENÚLTIMO,2025-01-01,6.03.06,"Recebimentos de Empresas Ligadas, Operações não Comerciais",397000.0
-03.014.553/0001-91,2026-03-31,ÚLTIMO,2026-01-01,6.03.06,"Recebimentos de Empresas Ligadas, Operações não Comerciais",262000.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.03,Compra de ações em tesouraria,0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.03,Compra de ações em tesouraria,0.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.04,Dividendos e juros sobre o capital próprio pagos,0.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.04,Dividendos e juros sobre o capital próprio pagos,-23808000.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.06,"Recebimentos de Empresas Ligadas, Operações não Comerciais",2000000.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.06,"Recebimentos de Empresas Ligadas, Operações não Comerciais",0.0
+03.014.553/0001-91,2026-09-30,PENÚLTIMO,2025-01-01,6.03.07,"Juros Recebidos de Empresas Ligadas, Operações não Comerciais",1700000.0
+03.014.553/0001-91,2026-09-30,ÚLTIMO,2026-01-01,6.03.07,"Juros Recebidos de Empresas Ligadas, Operações não Comerciais",1913000.0
 03.025.305/0001-46,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,1085491000.0
 03.025.305/0001-46,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,-516602000.0
 03.025.305/0001-46,2026-09-30,PENÚLTIMO,2025-01-01,6.03.01,Debêntures - Captação,1976851000.0
