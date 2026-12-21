@@ -7443,6 +7443,18 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,DT_INI_EXERC,CD_CONTA,DS_CONTA,V
 76.483.817/0001-20,2026-09-30,ÚLTIMO,2026-01-01,6.03.12,Prêmio pago aos acionistas,0.0
 76.483.817/0001-20,2026-09-30,PENÚLTIMO,2025-01-01,6.03.13,Caixa líquido utilizado pelas atividades de financiamento de operações descontinuadas,0.0
 76.483.817/0001-20,2026-09-30,ÚLTIMO,2026-01-01,6.03.13,Caixa líquido utilizado pelas atividades de financiamento de operações descontinuadas,0.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,-77907000.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,-32312000.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,2025-01-01,6.03.01,Captações Líquidas de Custos,0.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,2026-01-01,6.03.01,Captações Líquidas de Custos,0.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,2025-01-01,6.03.02,Pagamento de Principal de Empréstimos e Financiamentos,-8423000.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,2026-01-01,6.03.02,Pagamento de Principal de Empréstimos e Financiamentos,-142000.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,2025-01-01,6.03.04,Programa de Refinanciamento Fiscal,-30067000.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,2026-01-01,6.03.04,Programa de Refinanciamento Fiscal,-31886000.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,2025-01-01,6.03.05,Arrendamentos,-39417000.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,2026-01-01,6.03.05,Arrendamentos,-284000.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,2025-01-01,6.03.06,Fluxo de Caixa das Operações Descontinuadas,0.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,2026-01-01,6.03.06,Fluxo de Caixa das Operações Descontinuadas,0.0
 76.627.504/0001-06,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,-82527000.0
 76.627.504/0001-06,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,29463000.0
 76.627.504/0001-06,2026-09-30,PENÚLTIMO,2025-01-01,6.03.01,Captação de Financiamentos e Empréstimos,0.0
@@ -7539,18 +7551,18 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,DT_INI_EXERC,CD_CONTA,DS_CONTA,V
 82.120.676/0001-83,2026-09-30,ÚLTIMO,2026-01-01,6.03.07,Partes Relacionadas,-33100000.0
 82.120.676/0001-83,2026-09-30,PENÚLTIMO,2025-01-01,6.03.08,Pagamento do arrendamento,-485000.0
 82.120.676/0001-83,2026-09-30,ÚLTIMO,2026-01-01,6.03.08,Pagamento do arrendamento,-531000.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,16000.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,11859000.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,2025-01-01,6.03.01,Empréstimos Tomados,75261000.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,2026-01-01,6.03.01,Empréstimos Tomados,91111000.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,2025-01-01,6.03.02,Pagamentos de Empréstimos,-71060000.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,2026-01-01,6.03.02,Pagamentos de Empréstimos,-71028000.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,2025-01-01,6.03.03,Pagamento de Juros sobre Empréstimos e Financiamentos,-4185000.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,2026-01-01,6.03.03,Pagamento de Juros sobre Empréstimos e Financiamentos,-6088000.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,2025-01-01,6.03.04,Pagamentos de arrendamentos,0.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,2026-01-01,6.03.04,Pagamentos de arrendamentos,-1800000.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,2025-01-01,6.03.05,Pagamentos de juros sobre arrendamentos,0.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,2026-01-01,6.03.05,Pagamentos de juros sobre arrendamentos,-336000.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,2582000.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,16517000.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,2025-01-01,6.03.01,Captações de empréstimos,158443000.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,2026-01-01,6.03.01,Captações de empréstimos,196328000.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,2025-01-01,6.03.02,Pagamentos de empréstimos,-147214000.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,2026-01-01,6.03.02,Pagamentos de empréstimos,-160587000.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,2025-01-01,6.03.03,Pagamentos de juros sobre empréstimos,-8647000.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,2026-01-01,6.03.03,Pagamentos de juros sobre empréstimos,-14606000.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,2025-01-01,6.03.04,Pagamentos de arrendamentos,0.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,2026-01-01,6.03.04,Pagamentos de arrendamentos,-4020000.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,2025-01-01,6.03.05,Pagamentos de juros sobre arrendamentos,0.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,2026-01-01,6.03.05,Pagamentos de juros sobre arrendamentos,-598000.0
 82.640.558/0001-04,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,-33851000.0
 82.640.558/0001-04,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,-20001000.0
 82.640.558/0001-04,2026-09-30,PENÚLTIMO,2025-01-01,6.03.01,Captação de Empréstimos com Terceiros,15836000.0
@@ -8325,6 +8337,8 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,DT_INI_EXERC,CD_CONTA,DS_CONTA,V
 00.350.763/0001-62,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,6048057000.0
 02.201.787/0001-85,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,0.0
 02.201.787/0001-85,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,0.0
+05.707.616/0001-10,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,-65570134000.0
+05.707.616/0001-10,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,-56646625000.0
 08.926.302/0001-05,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,4295380000.0
 08.926.302/0001-05,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,-1143382000.0
 20.961.867/0001-10,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,319231000.0
@@ -11847,6 +11861,8 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,DT_INI_EXERC,CD_CONTA,DS_CONTA,V
 76.484.013/0001-45,2026-09-30,ÚLTIMO,2026-01-01,6.03.07,Depósitos Vinculados,-39529000.0
 76.484.013/0001-45,2026-09-30,PENÚLTIMO,2025-01-01,6.03.08,Pagamentos de Juros sobre Capital Próprio,-412735000.0
 76.484.013/0001-45,2026-09-30,ÚLTIMO,2026-01-01,6.03.08,Pagamentos de Juros sobre Capital Próprio,-524206000.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,2025-01-01,6.03.03,Débitos com partes relacionadas - Liberações,8801000.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,2026-01-01,6.03.03,Débitos com partes relacionadas - Liberações,20265000.0
 82.508.433/0001-17,2026-09-30,PENÚLTIMO,2025-01-01,6.03,Caixa Líquido Atividades de Financiamento,164795000.0
 82.508.433/0001-17,2026-09-30,ÚLTIMO,2026-01-01,6.03,Caixa Líquido Atividades de Financiamento,203516000.0
 82.508.433/0001-17,2026-09-30,PENÚLTIMO,2025-01-01,6.03.01,Adições nos Empréstimos e Financiamentos,566530000.0

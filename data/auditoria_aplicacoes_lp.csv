@@ -495,6 +495,14 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,CD_CONTA,DS_CONTA,V
 05.197.443/0001-38,2026-09-30,ÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,328633000.0
 05.197.443/0001-38,2026-09-30,PENÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
 05.197.443/0001-38,2026-09-30,ÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
+05.707.616/0001-10,2026-09-30,PENÚLTIMO,1.02.02.03,Aplicações em Depósitos Interfinanceiros,7232668000.0
+05.707.616/0001-10,2026-09-30,PENÚLTIMO,1.02.02.03,Aplicações em Depósitos Interfinanceiros,7232668000.0
+05.707.616/0001-10,2026-09-30,ÚLTIMO,1.02.02.03,Aplicações em Depósitos Interfinanceiros,2403477000.0
+05.707.616/0001-10,2026-09-30,ÚLTIMO,1.02.02.03,Aplicações em Depósitos Interfinanceiros,2403477000.0
+05.707.616/0001-10,2026-09-30,PENÚLTIMO,1.02.03.03,Aplicações em Depósitos Interfinanceiros,500468308000.0
+05.707.616/0001-10,2026-09-30,PENÚLTIMO,1.02.03.03,Aplicações em Depósitos Interfinanceiros,500468308000.0
+05.707.616/0001-10,2026-09-30,ÚLTIMO,1.02.03.03,Aplicações em Depósitos Interfinanceiros,559575222000.0
+05.707.616/0001-10,2026-09-30,ÚLTIMO,1.02.03.03,Aplicações em Depósitos Interfinanceiros,559575222000.0
 05.878.397/0001-32,2026-09-30,PENÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,167143000.0
 05.878.397/0001-32,2026-09-30,ÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,193479000.0
 05.878.397/0001-32,2026-09-30,PENÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
@@ -2337,6 +2345,12 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,CD_CONTA,DS_CONTA,V
 76.483.817/0001-20,2026-09-30,ÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
 76.483.817/0001-20,2026-09-30,PENÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
 76.483.817/0001-20,2026-09-30,ÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,3142000.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,3275000.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
+76.535.764/0001-43,2026-06-30,PENÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
+76.535.764/0001-43,2026-06-30,ÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
 76.627.504/0001-06,2026-09-30,PENÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,186000.0
 76.627.504/0001-06,2026-09-30,ÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,0.0
 76.627.504/0001-06,2026-09-30,PENÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
@@ -2373,12 +2387,12 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,CD_CONTA,DS_CONTA,V
 82.120.676/0001-83,2026-09-30,ÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
 82.120.676/0001-83,2026-09-30,PENÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
 82.120.676/0001-83,2026-09-30,ÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,0.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,0.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
-82.636.986/0001-55,2026-03-31,PENÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
-82.636.986/0001-55,2026-03-31,ÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,0.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,0.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
+82.636.986/0001-55,2026-06-30,PENÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
+82.636.986/0001-55,2026-06-30,ÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
 82.640.558/0001-04,2026-09-30,PENÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,0.0
 82.640.558/0001-04,2026-09-30,ÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,0.0
 82.640.558/0001-04,2026-09-30,PENÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
@@ -4159,12 +4173,6 @@ CNPJ_CIA,DT_REFER,ORDEM_EXERC,CD_CONTA,DS_CONTA,V
 62.307.848/0001-15,2025-12-31,ÚLTIMO,1.02.04.01,Aplicações em Depósitos Interfinanceiros,0.0
 62.307.848/0001-15,2025-12-31,PENÚLTIMO,1.02.04.02,Aplicações no Mercado Aberto,0.0
 62.307.848/0001-15,2025-12-31,ÚLTIMO,1.02.04.02,Aplicações no Mercado Aberto,0.0
-76.535.764/0001-43,2025-12-31,PENÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,8390000.0
-76.535.764/0001-43,2025-12-31,ÚLTIMO,1.02.01.01,Aplicações Financeiras Avaliadas a Valor Justo através do Resultado,3142000.0
-76.535.764/0001-43,2025-12-31,PENÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
-76.535.764/0001-43,2025-12-31,ÚLTIMO,1.02.01.02,Aplicações Financeiras Avaliadas a Valor Justo através de Outros Resultados Abrangentes,0.0
-76.535.764/0001-43,2025-12-31,PENÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
-76.535.764/0001-43,2025-12-31,ÚLTIMO,1.02.01.03,Aplicações Financeiras Avaliadas ao Custo Amortizado,0.0
 90.400.888/0001-42,2025-12-31,PENÚLTIMO,1.02.04.01,Aplicações em Depósitos Interfinanceiros,27145514000.0
 90.400.888/0001-42,2025-12-31,ÚLTIMO,1.02.04.01,Aplicações em Depósitos Interfinanceiros,800545822000.0
 90.400.888/0001-42,2025-12-31,PENÚLTIMO,1.02.04.02,Aplicações no Mercado Aberto,3032113000.0
