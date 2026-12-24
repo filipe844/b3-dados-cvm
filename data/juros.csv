@@ -1,7 +1,7 @@
 indicador,valor,data
-cdi,13.65,21/12/2026
+cdi,13.65,22/12/2026
 selic,13.75,27/01/2027
-ipca_longo_real,7.17,22/12/2026 (venc. 15/08/2050)
+ipca_longo_real,7.16,23/12/2026 (venc. 15/08/2050)
 inflacao_longa,3.95,Focus 2026-12-18 para 2030
-taxa_desconto,11.4,22/12/2026
-prefixado_longo,13.91,22/12/2026 (venc. 01/01/2032)
+taxa_desconto,11.39,23/12/2026
+prefixado_longo,13.79,23/12/2026 (venc. 01/01/2032)
