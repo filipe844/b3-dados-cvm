@@ -1,9 +1,9 @@
 {
-  "executado_em": "2026-12-30T22:48:46+00:00",
-  "dfp_ano": 2025,
-  "itr_ano": 2026,
+  "executado_em": "2027-01-01T02:43:34+00:00",
+  "dfp_ano": 2026,
+  "itr_ano": null,
   "empresas_ativas": 652,
   "codigos": 419,
-  "com_lucro_12m": 417,
-  "a_conferir": 231
+  "com_lucro_12m": 5,
+  "a_conferir": 419
 }
